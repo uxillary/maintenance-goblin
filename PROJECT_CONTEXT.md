@@ -16,7 +16,7 @@ The application currently provides:
 
 - A responsive Overview dashboard with live CPU, memory, system-drive, OS, version, and elevation information
 - Six individually selectable maintenance tasks executed sequentially in a worker thread
-- Per-task queued, running, completed, and skipped states
+- Per-task queued, running, successful, failed, skipped, and indeterminate states
 - Current-task and session timers, approximate duration guidance, indeterminate task activity, and determinate overall progress
 - A Logs view with live command output and timestamped text-report export
 - A Settings view with three themes, launch-at-sign-in control, and the local achievement Gallery
@@ -105,14 +105,14 @@ Current screenshots are:
 - `docs/img/ui1.png` — Overview dashboard
 - `docs/img/ui2.png` — Logs view
 
-Do not refer to a History view, installer download, working automatic updates, code signing, task repair results, or other planned behaviour as complete.
+Do not refer to a History view, installer download, working automatic updates, code signing, or other planned behaviour as complete. Task outcomes interpret command output and exit codes; they do not independently verify repair.
 
 ## Future work
 
 These are possible directions, not current features:
 
 - Working GitHub release update checks
-- Maintenance history and structured task results
+- Maintenance history
 - Maintenance profiles or scheduling
 - System tray integration
 - Configurable target drives

@@ -22,7 +22,7 @@ import threading
 import time
 import tkinter as tk
 from dataclasses import dataclass
-from typing import Callable, Dict, Optional
+from typing import Callable, Dict, Literal, Optional
 
 import psutil
 import ttkbootstrap as ttkb
@@ -95,8 +95,17 @@ class Task:
     label: str
     command: Optional[str] = None
     log_file: Optional[str] = None
-    func: Optional[Callable[[tk.Text], None]] = None
+    func: Optional[Callable[[tk.Text], Optional[TaskResult]]] = None
     parser: Optional[Callable[[str], str]] = None
+
+
+@dataclass(frozen=True)
+class TaskResult:
+    status: Literal["successful", "failed", "skipped", "indeterminate"]
+    message: str
+    returncode: Optional[int] = None
+    stdout: str = ""
+    stderr: str = ""
 
 
 def is_admin() -> bool:
@@ -130,7 +139,7 @@ def parse_sfc(output: str) -> str:
     """Return a short status message based on ``sfc`` output."""
 
     lower = output.lower()
-    if "no integrity violations" in lower:
+    if "no integrity violations" in lower or "did not find any integrity violations" in lower:
         return "SFC: No integrity violations found."
     if "successfully repaired" in lower:
         return "SFC: Corrupted files repaired."
@@ -152,22 +161,74 @@ def parse_chkdsk(output: str) -> str:
     lower = output.lower()
     if "found no problems" in lower or "no problems found" in lower:
         return "CHKDSK: No problems found."
-    return "CHKDSK: Issues detected. Review log."
+    return "CHKDSK: Review log for findings."
 
 
-def clear_temp(log_widget: tk.Text) -> None:
+def interpret_command_result(task: Task, returncode: int, stdout: str, stderr: str) -> TaskResult:
+    """Interpret tool output conservatively; a command exit alone is not a repair result."""
+
+    output = f"{stdout}\n{stderr}".lower()
+    if task.label == "SFC Scan":
+        if "unable to fix some" in output or "could not perform the requested operation" in output:
+            status, message = "failed", "SFC could not complete the repair."
+        elif "no integrity violations" in output or "did not find any integrity violations" in output or "successfully repaired" in output:
+            status, message = ("successful", parse_sfc(output)) if returncode == 0 else (
+                "indeterminate", "SFC reported success but returned a nonzero exit code. Review the log."
+            )
+        elif returncode != 0:
+            status, message = "failed", "SFC exited without a confirmed result. Review the log."
+        else:
+            status, message = "indeterminate", "SFC result could not be confirmed. Review the log."
+    elif task.label == "DISM Health Restore":
+        if "restore operation completed successfully" in output and returncode == 0:
+            status, message = "successful", parse_dism(output)
+        elif "restore operation completed successfully" in output:
+            status, message = "indeterminate", "DISM reported success but returned a nonzero exit code. Review the log."
+        elif returncode != 0:
+            status, message = "failed", "DISM restore failed. Review the log."
+        else:
+            status, message = "indeterminate", "DISM result could not be confirmed. Review the log."
+    elif task.label == "Check Disk":
+        if "found no problems" in output or "no problems found" in output:
+            status, message = ("successful", parse_chkdsk(output)) if returncode == 0 else (
+                "indeterminate", "CHKDSK reported no problems but returned a nonzero exit code. Review the log."
+            )
+        elif returncode in (0, 1) and (
+            "found problems" in output or "found errors" in output or "errors found" in output
+        ):
+            status, message = "successful", "CHKDSK completed the read-only scan and found problems. Review the log."
+        elif returncode != 0:
+            status, message = "failed", "CHKDSK could not confirm a completed scan. Review the log."
+        else:
+            status, message = "indeterminate", "CHKDSK result could not be confirmed. Review the log."
+    elif task.label == "Disk Cleanup" and returncode == 0:
+        status, message = "indeterminate", "Disk Cleanup exited; cleanup results are not available."
+    elif returncode == 0:
+        status, message = "successful", f"{task.label} completed."
+    else:
+        status, message = "failed", f"{task.label} exited with code {returncode}."
+    return TaskResult(status, message, returncode, stdout, stderr)
+
+
+def clear_temp(log_widget: tk.Text) -> TaskResult:
     """Remove files in the Windows temporary directory."""
 
     temp_path = os.environ.get("TEMP", "")
+    if not temp_path or not os.path.isdir(temp_path):
+        return TaskResult("skipped", "Temporary directory is unavailable.")
     count = 0
+    skipped = 0
     for root_dir, _dirs, files in os.walk(temp_path):
         for name in files:
             try:
                 os.remove(os.path.join(root_dir, name))
                 count += 1
             except OSError:
-                pass
-    log_message(log_widget, f"🧹 Cleared {count} temp files.")
+                skipped += 1
+    log_message(log_widget, f"🧹 Cleared {count} temp files; skipped {skipped} inaccessible files.")
+    if skipped:
+        return TaskResult("indeterminate", f"Cleared {count} temp files; skipped {skipped} inaccessible files.")
+    return TaskResult("successful", f"Cleared {count} temp files.")
 
 
 TASKS: list[Task] = [
@@ -246,7 +307,7 @@ def estimate_total_duration(task_labels: list[str]) -> str:
     return f"roughly {minimum}–{maximum} min"
 
 
-def run_task(task: Task, ui: Dict[str, tk.Widget]) -> None:
+def run_task(task: Task, ui: Dict[str, tk.Widget]) -> TaskResult:
     """Execute ``task`` and display output in the log widget."""
 
     log_widget: tk.Text = ui["log"]
@@ -256,41 +317,45 @@ def run_task(task: Task, ui: Dict[str, tk.Widget]) -> None:
         # Simulated output for demonstration or tests
         time.sleep(0.2)
         fake_output = f"[Simulated output for {task.label}]"
-        if task.parser:
-            log_message(log_widget, task.parser(fake_output))
-        else:
-            log_message(log_widget, fake_output)
-        log_message(log_widget, f"✅ {task.label} completed.")
-        for name in achievements.record(task.label):
-            log_message(log_widget, f"Achievement unlocked: {name}")
-        return
+        log_message(log_widget, fake_output)
+        outcome = TaskResult("successful", f"{task.label} completed (simulated).")
 
-    if task.func:
-        task.func(log_widget)
-        log_message(log_widget, f"✅ {task.label} completed.")
-        for name in achievements.record(task.label):
-            log_message(log_widget, f"Achievement unlocked: {name}")
-        return
+    else:
+        try:
+            if task.func:
+                outcome = task.func(log_widget) or TaskResult(
+                    "successful", f"{task.label} completed."
+                )
+            else:
+                process = subprocess.run(
+                    task.command, shell=True, capture_output=True, text=True,
+                    errors="replace",
+                )
+                stdout, stderr = process.stdout or "", process.stderr or ""
+                outcome = interpret_command_result(task, process.returncode, stdout, stderr)
+                if task.log_file:
+                    os.makedirs(LOG_DIR, exist_ok=True)
+                    with open(os.path.join(LOG_DIR, task.log_file), "w", encoding="utf-8") as fh:
+                        fh.write(stdout)
+                        if stderr:
+                            fh.write(f"\n[stderr]\n{stderr}")
+                if stdout.strip():
+                    log_message(log_widget, stdout.strip())
+                if stderr.strip():
+                    log_message(log_widget, f"[stderr]\n{stderr.strip()}")
+        except Exception as exc:  # pragma: no cover - defensive
+            outcome = TaskResult("failed", f"Error during {task.label}: {exc}")
 
-    try:
-        result = subprocess.run(
-            task.command, shell=True, capture_output=True, text=True
-        )
-        if task.log_file:
-            os.makedirs(LOG_DIR, exist_ok=True)
-            with open(
-                os.path.join(LOG_DIR, task.log_file), "w", encoding="utf-8"
-            ) as fh:
-                fh.write(result.stdout)
-        if task.parser:
-            log_message(log_widget, task.parser(result.stdout))
-        else:
-            log_message(log_widget, result.stdout.strip() or "[No Output]")
-        log_message(log_widget, f"✅ {task.label} completed.")
-        for name in achievements.record(task.label):
-            log_message(log_widget, f"Achievement unlocked: {name}")
-    except Exception as exc:  # pragma: no cover - defensive
-        log_message(log_widget, f"❌ Error during {task.label}: {exc}")
+    icon = {"successful": "✅", "failed": "❌", "skipped": "⏭", "indeterminate": "⚠"}[outcome.status]
+    code = f" (exit code {outcome.returncode})" if outcome.returncode is not None else ""
+    log_message(log_widget, f"{icon} {task.label}: {outcome.status}{code}. {outcome.message}")
+    if outcome.status == "successful":
+        try:
+            for name in achievements.record(task.label):
+                log_message(log_widget, f"Achievement unlocked: {name}")
+        except Exception as exc:  # pragma: no cover - defensive
+            log_message(log_widget, f"Could not record achievement for {task.label}: {exc}")
+    return outcome
 
 
 def run_tasks_silent() -> None:
@@ -520,7 +585,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
     ui["progress"]["maximum"] = len(selected)
     ui["progress"]["value"] = 0
 
-    ui["summary_var"].set(f"0 of {len(selected)} tasks complete")
+    ui["summary_var"].set(f"0 of {len(selected)} tasks finished")
     ui["status_var"].set("Preparing maintenance…")
     session_started = time.monotonic()
     ui["session_started"] = session_started
@@ -558,6 +623,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
 
     def worker() -> None:
         started = session_started
+        counts = {"successful": 0, "failed": 0, "skipped": 0, "indeterminate": 0}
         for index, task in enumerate(selected, start=1):
             task_started = time.monotonic()
             post_ui(
@@ -569,18 +635,18 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     ui["status_var"].set(f"Running {task.label}…"),
                 ),
             )
-            run_task(task, ui)
+            outcome = run_task(task, ui)
+            counts[outcome.status] += 1
             task_elapsed = time.monotonic() - task_started
+            progress_summary = f"{index}/{len(selected)} finished · {counts['successful']} successful · {counts['failed']} failed · {counts['indeterminate']} indeterminate · {counts['skipped']} skipped"
             post_ui(
                 ui,
-                lambda task=task, index=index, task_elapsed=task_elapsed: (
+                lambda task=task, index=index, task_elapsed=task_elapsed, outcome=outcome, progress_summary=progress_summary: (
                     ui["task_status_vars"][task.label].set(
-                        f"Completed · {format_duration(task_elapsed)}"
+                        f"{outcome.status.capitalize()} · {format_duration(task_elapsed)}"
                     ),
                     ui["progress"].configure(value=index),
-                    ui["summary_var"].set(
-                        f"{index} of {len(selected)} tasks complete"
-                    ),
+                    ui["summary_var"].set(progress_summary),
                 ),
             )
         after = psutil.disk_usage("C:\\").free if not TEST_MODE else 0
@@ -595,13 +661,13 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                 ui.__setitem__("current_task_started", None),
                 ui["activity"].stop(),
                 ui["activity_section"].grid_remove(),
-                ui["status_var"].set("Maintenance complete — Goblin rests."),
-                ui["current_elapsed_var"].set("All selected tasks complete"),
+                ui["status_var"].set("Maintenance finished — review task results."),
+                ui["current_elapsed_var"].set("All selected tasks finished"),
                 ui["session_elapsed_var"].set(
                     f"Session elapsed: {format_duration(elapsed)}"
                 ),
                 ui["summary_var"].set(
-                    f"{len(selected)} tasks completed in {format_duration(elapsed)}"
+                    f"{counts['successful']} successful, {counts['failed']} failed, {counts['indeterminate']} indeterminate, {counts['skipped']} skipped · {format_duration(elapsed)}"
                 ),
                 ui["run_button"].configure(state="normal"),
             ),

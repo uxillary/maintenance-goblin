@@ -7,7 +7,7 @@ Maintenance Goblin is a Windows 10/11 desktop utility for running legitimate bui
 ## Features
 
 - Live CPU, memory, and system-drive statistics
-- Selectable maintenance plan with per-task state, elapsed time, duration guidance, and overall progress
+- Selectable maintenance plan with per-task outcomes, elapsed time, duration guidance, and overall progress
 - System File Checker (`sfc /scannow`)
 - Windows image repair (`DISM /Online /Cleanup-Image /RestoreHealth`)
 - Read-only system-drive check (`chkdsk C:`)
@@ -41,6 +41,8 @@ python -m venv .venv
 ```
 
 `--test` simulates every task without elevation or system changes. Omit it only when you intend to run the real Windows maintenance commands.
+
+Task results distinguish successful, failed, skipped, and indeterminate outcomes. Logs include command output, errors, and exit codes. An indeterminate result means the tool's output did not confirm what happened; inspect the log before assuming a repair succeeded. Disk Cleanup does not report whether cleanup finished, so its result is indeterminate after the tool exits. Achievements count only successful tasks.
 
 ## Command-line options
 
