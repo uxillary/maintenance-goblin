@@ -31,7 +31,7 @@ SectionEnd
 
 Section -post
   ${If} $StartOnBoot == 1
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP_NAME}" '"$INSTDIR\MaintenanceGoblin.exe" --silent'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP_NAME}" '"$INSTDIR\MaintenanceGoblin.exe" --startup'
   ${EndIf}
 SectionEnd
 

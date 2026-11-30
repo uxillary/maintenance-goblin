@@ -1,0 +1,80 @@
+"""UI regression checks using real Tk widgets and safe simulated execution."""
+import sys
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+import maintenance_goblin as app
+import ui_visuals
+
+
+class VisualTests(unittest.TestCase):
+    def test_theme_persistence_and_simulation_isolation(self):
+        with patch.object(app, 'TEST_MODE', False), patch.object(app, 'save_json') as save, \
+             patch.dict(app.SETTINGS, {}, clear=True):
+            style = app.ttkb.Style()
+            app.apply_theme(style, 'flatly')
+            self.assertEqual(app.SETTINGS['theme'], 'flatly')
+            save.assert_called_once()
+        with patch.object(app, 'TEST_MODE', True), patch.object(app, 'save_json') as save:
+            app.apply_theme(style, 'superhero')
+            save.assert_not_called()
+
+    def test_compact_layout_themes_selection_and_simulated_run(self):
+        root = app.ttkb.Window(themename='superhero')
+        errors = []
+        root.report_callback_exception = lambda *args: errors.append(args)
+        try:
+            with patch.object(app, 'TEST_MODE', True), patch.object(app.updater, 'check_async'), \
+                 patch.object(app.achievements, 'record') as record, \
+                 patch.object(app, 'stream_command') as process:
+                app.create_gui(root)
+                ui = root.maintenance_ui
+                root.update()
+                self.assertLess(ui['task_canvas'].yview()[0], .02)
+                for theme in app.THEME_CYCLE:
+                    app.apply_theme(root.style, theme, root, persist=False)
+                    for width, height in ((1040,850), (760,660)):
+                        root.geometry(f'{width}x{height}')
+                        root.update()
+                        button = ui['run_button']
+                        self.assertLessEqual(button.winfo_rooty()+button.winfo_height(), root.winfo_rooty()+root.winfo_height())
+                        self.assertLessEqual(button.winfo_rootx()+button.winfo_width(), root.winfo_rootx()+root.winfo_width())
+                        self.assertEqual(len(ui['images']), 9)
+                ui['select_tasks'](False)
+                self.assertFalse(any(v.get() for v in ui['task_vars'].values()))
+                self.assertIn('0 tasks selected', ui['summary_var'].get())
+                ui['select_tasks'](True)
+                self.assertTrue(all(v.get() for v in ui['task_vars'].values()))
+                app.run_selected_tasks(ui)
+                root.update()
+                self.assertLessEqual(ui['run_button'].winfo_rooty()+ui['run_button'].winfo_height(), root.winfo_rooty()+root.winfo_height())
+                deadline = time.monotonic()+5
+                while ui['session_active'] and time.monotonic()<deadline:
+                    root.update()
+                    time.sleep(.01)
+                self.assertFalse(ui['session_active'])
+                self.assertIn('6 successful', ui['summary_var'].get())
+                record.assert_not_called()
+                process.assert_not_called()
+                self.assertFalse(errors)
+        finally:
+            root.destroy()
+
+    def test_metrics_share_measured_values(self):
+        from types import SimpleNamespace
+        with patch.object(app.psutil, 'cpu_percent', return_value=37.2), \
+             patch.object(app.psutil, 'virtual_memory', return_value=SimpleNamespace(percent=61, used=6, total=10)), \
+             patch.object(app.psutil, 'disk_usage', return_value=SimpleNamespace(percent=72, free=28, total=100)), \
+             patch.object(app, 'system_drive', return_value='D:'):
+            info = app.get_system_info()
+        self.assertEqual(info['cpu_percent'],37.2)
+        self.assertEqual(info['ram_percent'],61)
+        self.assertEqual(info['storage_percent'],72)
+        self.assertEqual(info['cpu'],'37%')
+
+
+if __name__ == '__main__':
+    unittest.main()

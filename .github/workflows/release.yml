@@ -26,9 +26,19 @@ jobs:
       - name: Build exe
         shell: cmd
         run: build.bat
+      - name: Sign and verify production executable
+        shell: pwsh
+        env:
+          SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+          SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+          SIGNING_THUMBPRINT: ${{ vars.SIGNING_THUMBPRINT }}
+        run: ./scripts/sign-release.ps1
       - name: Create SHA-256 checksum
+        env:
+          SIGNING_THUMBPRINT: ${{ vars.SIGNING_THUMBPRINT }}
         shell: pwsh
         run: |
+          ./scripts/verify-release.ps1
           $hash = (Get-FileHash -Algorithm SHA256 dist/MaintenanceGoblin.exe).Hash.ToLower()
           "$hash  MaintenanceGoblin.exe" | Set-Content -Encoding ascii dist/MaintenanceGoblin.exe.sha256
       - name: Upload artifact
@@ -41,7 +51,7 @@ jobs:
 
   attach-release:
     needs: build-win
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - name: Download artifact
@@ -49,6 +59,15 @@ jobs:
         with:
           name: MaintenanceGoblin
           path: .
+      - name: Verify downloaded release signature and checksum
+        shell: pwsh
+        env:
+          SIGNING_THUMBPRINT: ${{ vars.SIGNING_THUMBPRINT }}
+        run: |
+          ./scripts/verify-release.ps1 -Path ./MaintenanceGoblin.exe
+          $actual = (Get-FileHash -Algorithm SHA256 ./MaintenanceGoblin.exe).Hash.ToLower()
+          $expected = (Get-Content ./MaintenanceGoblin.exe.sha256).Split(' ')[0]
+          if ($actual -ne $expected) { throw 'Release checksum mismatch' }
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

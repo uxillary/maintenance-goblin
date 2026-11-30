@@ -37,6 +37,9 @@ from ttkbootstrap.scrolled import ScrolledText
 import achievements
 import autostart
 import updater
+import ui_visuals
+
+ui_visuals.install_palettes()
 from config_manager import load_json, save_json
 
 __all__ = ["__version__", "main"]
@@ -69,14 +72,15 @@ LOG_DIR = os.path.join(APP_DIR, "logs")
 
 SETTINGS = load_json("settings.json", {"autostart": False})
 
+INITIAL_SELECTION: list[str] = []
 TEST_MODE = False
 DEBUG_MODE = False
 SILENT_MODE = False
 THEME_CYCLE = ("superhero", "darkly", "flatly")
 THEME_NAMES = {
-    "superhero": "Superhero",
-    "darkly": "Darkly",
-    "flatly": "Flatly",
+    "superhero": "Slate",
+    "darkly": "Charcoal",
+    "flatly": "Daylight",
 }
 
 
@@ -119,6 +123,31 @@ def is_admin() -> bool:
         return ctypes.windll.shell32.IsUserAnAdmin()
     except Exception:  # pragma: no cover - platform specific
         return False
+
+
+ADMIN_TASKS = {"SFC Scan", "DISM Health Restore", "Check Disk", "Drive Optimization"}
+
+
+def request_elevation(arguments: list[str]) -> bool:
+    """Relaunch this application only; ShellExecute <=32 includes UAC cancellation."""
+    args = list(arguments)
+    if not getattr(sys, "frozen", False):
+        args.insert(0, os.path.abspath(__file__))
+    try:
+        execute = ctypes.windll.shell32.ShellExecuteW
+        execute.restype = ctypes.c_void_p
+        result = execute(
+            None, "runas", sys.executable, subprocess.list2cmdline(args), None, 1
+        )
+        return bool(result and result > 32)
+    except OSError:
+        return False
+
+
+def needs_elevation(tasks) -> bool:
+    return os.name == "nt" and not TEST_MODE and not is_admin() and any(
+        task.label in ADMIN_TASKS for task in tasks
+    )
 
 
 def log_message(widget: tk.Text, message: str) -> None:
@@ -569,20 +598,45 @@ def process_ui_events(ui: Dict[str, object]) -> None:
 def configure_readability_styles(style: ttkb.Style) -> None:
     """Apply legible supporting-text styles for the active theme."""
 
-    background = style.colors.bg.lstrip("#")
-    red, green, blue = (int(background[index:index + 2], 16) for index in (0, 2, 4))
-    is_dark = (red * 299 + green * 587 + blue * 114) / 1000 < 128
-    muted = style.colors.light if is_dark else style.colors.dark
-    style.configure(
-        "DashboardMuted.TLabel",
-        foreground=muted,
-        font=("Segoe UI", 10),
-    )
-    style.configure(
-        "DashboardStatus.TLabel",
-        foreground=style.colors.fg,
-        font=("Segoe UI", 10, "bold"),
-    )
+    bg, surface, fg, muted, accent = ui_visuals.PALETTES[style.theme_use()]
+    style.configure(".", font=("Segoe UI", 10))
+    style.configure("TNotebook", borderwidth=0, bordercolor=bg, lightcolor=bg, darkcolor=bg, tabmargins=(0, 0, 0, 8))
+    style.map("TNotebook.Tab", foreground=[("selected", fg), ("!selected", muted)],
+              background=[("selected", surface), ("!selected", bg)])
+    style.configure("success.Horizontal.TProgressbar", troughcolor=surface, background=accent,
+                    lightcolor=accent, darkcolor=accent, bordercolor=surface, thickness=4)
+    style.configure("Vertical.TScrollbar", arrowsize=10, width=10)
+    style.configure("TNotebook.Tab", padding=(18, 12), font=("Segoe UI", 10, "bold"))
+    style.configure("Surface.TFrame", background=surface)
+    style.configure("Surface.TLabel", background=surface, foreground=fg)
+    style.configure("Metric.TLabel", background=surface, foreground=fg, font=("Segoe UI", 22, "bold"))
+    style.configure("Caption.TLabel", foreground=muted, font=("Segoe UI", 9))
+    style.configure("SurfaceMuted.TLabel", background=surface, foreground=muted, font=("Segoe UI", 9))
+    style.configure("DashboardMuted.TLabel", foreground=muted, font=("Segoe UI", 10))
+    style.configure("DashboardStatus.TLabel", foreground=fg, font=("Segoe UI", 9, "bold"))
+    style.configure("Title.TLabel", foreground=fg, font=("Segoe UI", 20, "bold"))
+    style.configure("success.TButton", foreground="#15220f" if style.theme_use() != "flatly" else "#ffffff", font=("Segoe UI", 10, "bold"))
+
+
+def apply_theme(style, name, root=None, persist=True):
+    if name not in THEME_CYCLE:
+        name = THEME_CYCLE[0]
+    style.theme_use(name)
+    configure_readability_styles(style)
+    if root is not None:
+        pending = list(root.winfo_children())
+        while pending:
+            widget = pending.pop()
+            pending.extend(widget.winfo_children())
+            if widget.winfo_class() == "Canvas":
+                widget.configure(background=style.colors.bg)
+        refresh = getattr(root, "refresh_visuals", None)
+        if refresh:
+            refresh()
+    if persist and not TEST_MODE:
+        SETTINGS["theme"] = name
+        save_json("settings.json", SETTINGS)
+    return name
 
 
 def toggle_theme(style: ttkb.Style, root: Optional[tk.Misc] = None) -> str:
@@ -609,16 +663,18 @@ def get_system_info() -> dict[str, str]:
     """Return concise system information for the overview cards."""
 
     memory = psutil.virtual_memory()
+    cpu = psutil.cpu_percent(interval=None)
     drive_root = system_drive() + "\\"
     disk = psutil.disk_usage(drive_root)
     return {
-        "cpu": f"{psutil.cpu_percent(interval=None):.0f}%",
-        "cpu_detail": platform.processor() or "Processor usage",
+        "cpu": f"{cpu:.0f}%",
+        "cpu_detail": "Current processor load",
         "ram": f"{memory.percent:.0f}%",
         "ram_detail": f"{memory.used / 1024**3:.1f} of {memory.total / 1024**3:.1f} GB used",
         "storage": f"{disk.free / 1024**3:.0f} GB free",
         "storage_detail": f"{drive_root} · {disk.total / 1024**3:.0f} GB total",
         "os": platform.platform(),
+        "cpu_percent": cpu, "ram_percent": memory.percent, "storage_percent": disk.percent,
     }
 
 
@@ -632,6 +688,9 @@ def update_system_info(ui: Dict[str, tk.Widget]) -> None:
     ui["cpu_detail_var"].set(info["cpu_detail"])
     ui["ram_detail_var"].set(info["ram_detail"])
     ui["storage_detail_var"].set(info["storage_detail"])
+    for key in ("cpu", "ram", "storage"):
+        if key + "_meter" in ui:
+            ui[key + "_meter"].configure(value=info[key + "_percent"])
     # OS generally does not change, set once
     if not ui["os_var"].get():
         ui["os_var"].set(info["os"])
@@ -699,6 +758,17 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
     selected = [t for t in TASKS if ui["task_vars"][t.label].get()]
     if not selected:
         ui["status_var"].set("Select at least one maintenance task.")
+        return
+
+    if needs_elevation(selected):
+        ui["status_var"].set("Administrator access required. Approve UAC, then press Run in the elevated dashboard.")
+        arguments = ["--selected-task", selected[0].label]
+        for task in selected[1:]:
+            arguments.extend(["--selected-task", task.label])
+        if request_elevation(arguments):
+            ui["root"].destroy()
+        else:
+            ui["status_var"].set("Elevation cancelled or unavailable. No tasks started; selection preserved.")
         return
 
     ui["run_button"].configure(state="disabled")
@@ -820,8 +890,8 @@ def create_gui(root: ttkb.Window) -> None:
 
     style = root.style
     configure_readability_styles(style)
-    root.geometry("960x840")
-    root.minsize(720, 680)
+    root.geometry(f"1040x{min(850, root.winfo_screenheight()-100)}")
+    root.minsize(760, 660)
     root.rowconfigure(1, weight=1)
     root.columnconfigure(0, weight=1)
 
@@ -830,14 +900,21 @@ def create_gui(root: ttkb.Window) -> None:
     header = ttk.Frame(root, padding=(24, 18, 24, 10))
     header.grid(row=0, column=0, sticky="ew")
     header.columnconfigure(0, weight=1)
+    from PIL import Image, ImageTk
+    try:
+        with Image.open(ICON_PATH) as source:
+            root.brand_image = ImageTk.PhotoImage(source.convert("RGBA").resize((36, 36), Image.Resampling.LANCZOS), master=root)
+        ttk.Label(header, image=root.brand_image).grid(row=0, column=0, rowspan=2, sticky="w")
+    except OSError:
+        root.brand_image = None
     ttk.Label(
-        header, text="MAINTENANCE GOBLIN", font=("Segoe UI", 18, "bold")
-    ).grid(row=0, column=0, sticky="w")
+        header, text="Maintenance Goblin", style="Title.TLabel"
+    ).grid(row=0, column=0, sticky="w", padx=(48,0))
     ttk.Label(
         header,
-        text="Safe, transparent Windows maintenance",
+        text="A little care. A quieter goblin.",
         style="DashboardMuted.TLabel",
-    ).grid(row=1, column=0, sticky="w", pady=(2, 0))
+    ).grid(row=1, column=0, sticky="w", pady=(2, 0), padx=(48,0))
     ttk.Label(
         header,
         text=f"v{__version__}  ·  {'Administrator' if is_admin() else 'Standard user'}",
@@ -847,11 +924,15 @@ def create_gui(root: ttkb.Window) -> None:
     nb = ttk.Notebook(root, padding=(18, 0, 18, 18))
     nb.grid(row=1, column=0, sticky="nsew")
     ui["notebook"] = nb
+    root.maintenance_ui = ui
+    images = {}
+    ui["images"] = images
+    icon_labels = []
 
-    overview = ttk.Frame(nb, padding=(6, 18))
+    overview = ttk.Frame(nb, padding=(6, 8))
     nb.add(overview, text="  Overview  ")
     overview.columnconfigure(0, weight=1)
-    overview.rowconfigure(2, weight=1, minsize=150)
+    overview.rowconfigure(3, weight=1, minsize=90)
 
     stats = ttk.Frame(overview)
     stats.grid(row=0, column=0, sticky="ew")
@@ -859,8 +940,8 @@ def create_gui(root: ttkb.Window) -> None:
         stats.columnconfigure(column, weight=1, uniform="stats")
 
     cards = (
-        ("CPU", "cpu_var", "cpu_detail_var", "info"),
-        ("MEMORY", "ram_var", "ram_detail_var", "primary"),
+        ("CPU USAGE", "cpu_var", "cpu_detail_var", "success"),
+        ("MEMORY", "ram_var", "ram_detail_var", "success"),
         ("SYSTEM STORAGE", "storage_var", "storage_detail_var", "success"),
     )
     for column, (title, value_key, detail_key, colour) in enumerate(cards):
@@ -868,7 +949,8 @@ def create_gui(root: ttkb.Window) -> None:
         detail_var = tk.StringVar(value="Loading…")
         ui[value_key] = value_var
         ui[detail_key] = detail_var
-        card = ttk.Labelframe(stats, text=title, padding=16, bootstyle=colour)
+        card = ttk.Frame(stats, padding=(18, 12), style="Surface.TFrame")
+        ttk.Label(card, text=title, style="SurfaceMuted.TLabel").pack(anchor="w", pady=(0,4))
         card.grid(
             row=0,
             column=column,
@@ -876,15 +958,18 @@ def create_gui(root: ttkb.Window) -> None:
             padx=(0 if column == 0 else 6, 0),
         )
         ttk.Label(
-            card, textvariable=value_var, font=("Segoe UI", 20, "bold")
+            card, textvariable=value_var, style="Metric.TLabel"
         ).pack(anchor="w")
         ttk.Label(
             card,
             textvariable=detail_var,
-            style="DashboardMuted.TLabel",
-            wraplength=175,
+            style="SurfaceMuted.TLabel",
+            wraplength=245,
             justify="left",
         ).pack(anchor="w", pady=(4, 0))
+        meter = ttk.Progressbar(card, maximum=100, bootstyle="success", length=100)
+        meter.pack(fill="x", pady=(10,0))
+        ui[value_key.replace("_var", "_meter")] = meter
 
     os_var = tk.StringVar()
     ui["os_var"] = os_var
@@ -898,8 +983,13 @@ def create_gui(root: ttkb.Window) -> None:
         row=1, column=0, sticky="w", pady=(10, 14)
     )
 
-    maintenance = ttk.Labelframe(overview, text="MAINTENANCE PLAN", padding=10)
-    maintenance.grid(row=2, column=0, sticky="nsew")
+    plan_header = ttk.Frame(overview, padding=(0, 6, 0, 10))
+    plan_header.grid(row=2, column=0, sticky="ew")
+    plan_header.columnconfigure(0, weight=1)
+    ttk.Label(plan_header, text="Your maintenance plan", font=("Segoe UI", 15, "bold")).grid(row=0, column=0, sticky="w")
+    ttk.Label(plan_header, text="Choose what to run. Windows does the heavy lifting.", style="Caption.TLabel").grid(row=1, column=0, sticky="w")
+    maintenance = ttk.Frame(overview)
+    maintenance.grid(row=3, column=0, sticky="nsew")
     maintenance.columnconfigure(0, weight=1)
     maintenance.rowconfigure(0, weight=1)
 
@@ -941,6 +1031,7 @@ def create_gui(root: ttkb.Window) -> None:
         task_canvas.yview_scroll(direction, "units")
         return "break"
 
+    ui["task_canvas"] = task_canvas
     task_canvas.bind("<Configure>", resize_task_list)
     task_list.bind("<Configure>", refresh_task_scrollregion)
     task_canvas.bind("<MouseWheel>", scroll_tasks)
@@ -957,6 +1048,8 @@ def create_gui(root: ttkb.Window) -> None:
     task_status_vars: Dict[str, tk.StringVar] = {}
 
     def update_selection_summary() -> None:
+        if ui.get("session_active"):
+            return
         selected = [label for label, var in task_vars.items() if var.get()]
         ui["summary_var"].set(
             f"{len(selected)} tasks selected · Estimated total: "
@@ -964,10 +1057,10 @@ def create_gui(root: ttkb.Window) -> None:
         )
 
     for row, task in enumerate(TASKS):
-        item = ttk.Frame(task_list, padding=(6, 4))
+        item = ttk.Frame(task_list, padding=(10, 9))
         item.grid(row=row, column=0, sticky="ew")
         item.columnconfigure(1, weight=1)
-        selected_var = tk.BooleanVar(value=True)
+        selected_var = tk.BooleanVar(value=not INITIAL_SELECTION or task.label in INITIAL_SELECTION)
         status_var = tk.StringVar(value=TASK_READY_GUIDANCE[task.label])
         task_vars[task.label] = selected_var
         task_status_vars[task.label] = status_var
@@ -975,9 +1068,13 @@ def create_gui(root: ttkb.Window) -> None:
             item,
             variable=selected_var,
             command=update_selection_summary,
-            bootstyle="success-round-toggle",
+            bootstyle="success",
+            takefocus=True,
         )
-        selector.grid(row=0, column=0, rowspan=2, padx=(0, 10))
+        selector.grid(row=0, column=3, rowspan=2, padx=(18, 6))
+        task_icon = ttk.Label(item)
+        task_icon.grid(row=0, column=0, rowspan=2, padx=(0,14))
+        icon_labels.append((task_icon, ui_visuals.TASK_ICONS[task.label]))
         title_label = ttk.Label(
             item, text=task.label, font=("Segoe UI", 10, "bold")
         )
@@ -986,9 +1083,11 @@ def create_gui(root: ttkb.Window) -> None:
             item,
             text=descriptions[task.label],
             style="DashboardMuted.TLabel",
-            wraplength=430,
+            wraplength=390,
         )
         description_label.grid(row=1, column=1, sticky="w")
+        item.bind("<Configure>", lambda event, label=description_label: label.configure(wraplength=max(160, event.width-300)))
+        selector.bind("<FocusIn>", lambda _event, item=item: task_canvas.yview_moveto(max(0, item.winfo_y()-8) / max(1, task_list.winfo_height())))
         task_status_label = ttk.Label(
             item,
             textvariable=status_var,
@@ -1007,11 +1106,20 @@ def create_gui(root: ttkb.Window) -> None:
             task_status_label,
         ):
             scroll_widget.bind("<MouseWheel>", scroll_tasks)
+    def select_tasks(selected):
+        if ui.get("session_active"):
+            return
+        for variable in task_vars.values():
+            variable.set(selected)
+        update_selection_summary()
+    ttk.Button(plan_header, text="Select all", command=lambda: select_tasks(True), bootstyle="secondary-link").grid(row=0, column=1, rowspan=2, padx=(8,0))
+    ttk.Button(plan_header, text="Deselect all", command=lambda: select_tasks(False), bootstyle="secondary-link").grid(row=0, column=2, rowspan=2)
+    ui["select_tasks"] = select_tasks
     ui["task_vars"] = task_vars
     ui["task_status_vars"] = task_status_vars
 
-    action = ttk.Frame(overview, padding=(0, 16, 0, 0))
-    action.grid(row=3, column=0, sticky="ew", pady=(0, 0))
+    action = ttk.Frame(overview, padding=(16, 12), style="Surface.TFrame")
+    action.grid(row=4, column=0, sticky="ew", pady=(0, 0))
     action.columnconfigure(0, weight=1)
     status_var = tk.StringVar(
         value="Simulation ready" if TEST_MODE else "Ready for maintenance"
@@ -1028,20 +1136,20 @@ def create_gui(root: ttkb.Window) -> None:
     notice_text = (
         "SIMULATION MODE · No Windows maintenance commands will run."
         if TEST_MODE
-        else "Allow roughly 15–40+ min for a full run; Windows tools may appear inactive for several minutes."
+        else "System repair and drive tasks ask for administrator access when needed."
     )
     notice = ttk.Label(
         action,
         text=notice_text,
-        bootstyle="warning-inverse" if TEST_MODE else "warning",
+        style="SurfaceMuted.TLabel",
         padding=(8, 4) if TEST_MODE else 0,
         wraplength=650,
     )
     notice.grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
     ttk.Label(
-        action, textvariable=status_var, font=("Segoe UI", 10, "bold")
+        action, textvariable=status_var, style="Surface.TLabel", wraplength=470
     ).grid(row=1, column=0, sticky="w")
-    ttk.Label(action, textvariable=summary_var, style="DashboardMuted.TLabel").grid(
+    ttk.Label(action, textvariable=summary_var, style="SurfaceMuted.TLabel", wraplength=470).grid(
         row=2, column=0, sticky="w", pady=(2, 2)
     )
     activity_section = ttk.Frame(action)
@@ -1050,7 +1158,7 @@ def create_gui(root: ttkb.Window) -> None:
     ui["activity_section"] = activity_section
     ttk.Label(
         activity_section,
-        text="CURRENT TASK ACTIVITY",
+        text="CURRENT TASK",
         font=("Segoe UI", 8, "bold"),
     ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 2))
     timing = ttk.Frame(activity_section)
@@ -1066,30 +1174,31 @@ def create_gui(root: ttkb.Window) -> None:
         timing, textvariable=session_elapsed_var, style="DashboardMuted.TLabel"
     ).grid(row=0, column=1, sticky="e", padx=(16, 0))
     activity = ttk.Progressbar(
-        activity_section, mode="indeterminate", bootstyle="info-striped"
+        activity_section, mode="indeterminate", bootstyle="success"
     )
     activity.grid(row=2, column=0, columnspan=2, sticky="ew")
     ui["activity"] = activity
     activity_section.grid_remove()
     ttk.Label(
         action,
-        text="OVERALL TASK PROGRESS",
+        text="TASKS FINISHED",
         font=("Segoe UI", 8, "bold"),
     ).grid(row=4, column=0, sticky="w", pady=(4, 2))
     progress = ttk.Progressbar(
-        action, mode="determinate", bootstyle="success-striped"
+        action, mode="determinate", bootstyle="success"
     )
     progress.grid(row=5, column=0, sticky="ew", padx=(0, 18))
     ui["progress"] = progress
     run_btn = ttk.Button(
         action,
-        text="Run Maintenance",
+        text="Run selected tasks  →",
         command=lambda: run_selected_tasks(ui),
         bootstyle="success",
-        padding=(22, 12),
+        padding=(20, 14),
     )
     run_btn.grid(row=1, column=1, rowspan=5, sticky="e")
     ui["run_button"] = run_btn
+    update_selection_summary()
 
     def resize_overview_text(event: tk.Event) -> None:
         available = max(260, event.width - 280)
@@ -1106,14 +1215,17 @@ def create_gui(root: ttkb.Window) -> None:
     log_header = ttk.Frame(log_tab, padding=(12, 16, 12, 8))
     log_header.grid(row=0, column=0, sticky="ew")
     log_header.columnconfigure(0, weight=1)
+    ttk.Label(log_header, text="Command output · results · local exports", style="Caption.TLabel").grid(row=1, column=0, sticky="w", pady=(4,6))
     ttk.Label(
         log_header, text="Maintenance log", font=("Segoe UI", 13, "bold")
     ).grid(row=0, column=0, sticky="w")
-    log_widget = ScrolledText(log_tab, wrap="word")
+    log_widget = ScrolledText(log_tab, wrap="word", font=("Cascadia Mono", 10))
     log_widget.grid(row=1, column=0, sticky="nsew", padx=12, pady=(0, 12))
     log_text = log_widget.text
-    log_text.insert("end", "👺 The Maintenance Goblin is snoozing.\n")
-    log_text.configure(state="disabled")
+    log_text.configure(padx=16, pady=12)
+    log_text.insert("end", "The goblin is standing by. Command output and results will appear here.\n")
+    log_text.configure(state="disabled", takefocus=True)
+    log_text.bind("<Control-a>", lambda _event: (log_text.tag_add("sel", "1.0", "end-1c"), "break")[-1])
     ui["log"] = UIThreadLogger(ui["events"], log_text)
     ttk.Button(
         log_header,
@@ -1134,7 +1246,7 @@ def create_gui(root: ttkb.Window) -> None:
         style="DashboardMuted.TLabel",
     ).grid(row=1, column=0, sticky="w", pady=(3, 20))
 
-    appearance = ttk.Labelframe(settings, text="APPEARANCE", padding=16)
+    appearance = ttk.Frame(settings, padding=20, style="Surface.TFrame")
     appearance.grid(row=2, column=0, sticky="ew", pady=(0, 12))
     appearance.columnconfigure(0, weight=1)
     theme_name_var = tk.StringVar(value=THEME_NAMES.get(style.theme_use(), "Theme"))
@@ -1147,16 +1259,14 @@ def create_gui(root: ttkb.Window) -> None:
         style="DashboardMuted.TLabel",
     ).grid(row=1, column=0, sticky="w", pady=(2, 0))
 
-    def cycle_theme() -> None:
-        theme_name = toggle_theme(style, root)
-        theme_name_var.set(THEME_NAMES[theme_name])
-
-    ttk.Button(
-        appearance,
-        text="Cycle theme",
-        command=cycle_theme,
-        bootstyle="secondary-outline",
-    ).grid(row=0, column=1, rowspan=2, sticky="e")
+    theme_selector = ttk.Combobox(appearance, textvariable=theme_name_var,
+                                  values=list(THEME_NAMES.values()), state="readonly", width=18)
+    theme_selector.grid(row=0, column=1, rowspan=2, sticky="e")
+    def choose_theme(_event=None):
+        name = next(name for name, title in THEME_NAMES.items() if title == theme_name_var.get())
+        apply_theme(style, name, root)
+    theme_selector.bind("<<ComboboxSelected>>", choose_theme)
+    ui["theme_selector"] = theme_selector
 
     autostart_var = tk.BooleanVar(
         value=SETTINGS.get("autostart", False) or autostart.is_enabled()
@@ -1172,12 +1282,12 @@ def create_gui(root: ttkb.Window) -> None:
         SETTINGS["autostart"] = autostart_var.get()
         save_json("settings.json", SETTINGS)
 
-    startup = ttk.Labelframe(settings, text="STARTUP", padding=16)
+    startup = ttk.Frame(settings, padding=20, style="Surface.TFrame")
     startup.grid(row=3, column=0, sticky="ew", pady=(0, 12))
     startup.columnconfigure(0, weight=1)
     ttk.Label(
         startup,
-        text="Run Maintenance Goblin when you sign in",
+        text="Open the dashboard when you sign in",
         font=("Segoe UI", 10, "bold"),
     ).grid(row=0, column=0, sticky="w")
     ttk.Checkbutton(
@@ -1187,7 +1297,7 @@ def create_gui(root: ttkb.Window) -> None:
         bootstyle="success-round-toggle",
     ).grid(row=0, column=1, sticky="e")
 
-    extras = ttk.Labelframe(settings, text="GOBLIN EXTRAS", padding=16)
+    extras = ttk.Frame(settings, padding=20, style="Surface.TFrame")
     extras.grid(row=4, column=0, sticky="ew")
     extras.columnconfigure(0, weight=1)
     ttk.Label(
@@ -1200,6 +1310,32 @@ def create_gui(root: ttkb.Window) -> None:
         bootstyle="secondary-outline",
     ).grid(row=0, column=1, sticky="e")
 
+    def refresh_visuals():
+        for panel in (appearance, startup, extras):
+            for widget in panel.winfo_children():
+                if widget.winfo_class() == "TLabel":
+                    widget.configure(style="Surface.TLabel")
+        accent = ui_visuals.PALETTES[style.theme_use()][4]
+        for label, name in icon_labels:
+            image = ui_visuals.icon(name, accent, size=round(24 * root.winfo_fpixels("1i") / 96), master=root)
+            images[name] = image
+            label.configure(image=image)
+        for index, name in enumerate(("overview", "logs", "settings")):
+            image = ui_visuals.icon(name, accent, size=18, master=root)
+            images[name] = image
+            nb.tab(index, image=image, compound="left")
+        log_text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
+                           insertbackground=style.colors.fg, selectbackground=style.colors.selectbg,
+                           selectforeground=style.colors.selectfg)
+    task_canvas.yview_moveto(0)
+    root.refresh_visuals = refresh_visuals
+    configure_readability_styles(style)
+    refresh_visuals()
+    ui["log_text"] = log_text
+    root.bind("<Alt-1>", lambda _event: nb.select(0))
+    root.bind("<Alt-2>", lambda _event: nb.select(1))
+    root.bind("<Alt-3>", lambda _event: nb.select(2))
+    nb.enable_traversal()
     update_system_info(ui)
     process_ui_events(ui)
 
@@ -1240,25 +1376,15 @@ def main() -> None:
         "--export-log", metavar="PATH", help="Save CLI log output to PATH"
     )
     parser.add_argument("--startup", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--selected-task", action="append", choices=[t.label for t in TASKS], default=[], help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.startup:
         args.silent = args.cli = False
-    global TEST_MODE, DEBUG_MODE, SILENT_MODE
+    global TEST_MODE, DEBUG_MODE, SILENT_MODE, INITIAL_SELECTION
+    INITIAL_SELECTION = [] if args.startup else args.selected_task
     TEST_MODE = args.test
     DEBUG_MODE = args.debug
     SILENT_MODE = args.silent
-
-    # Simulated test runs do not invoke Windows maintenance commands and should
-    # not require an administrator relaunch. Real GUI, CLI, and silent runs do.
-    if os.name == "nt" and not TEST_MODE and not is_admin():
-        print("Not admin. Relaunching...")
-        params = subprocess.list2cmdline(
-            sys.argv[1:] if getattr(sys, "frozen", False) else sys.argv
-        )
-        ctypes.windll.shell32.ShellExecuteW(
-            None, "runas", sys.executable, params, None, 1
-        )
-        sys.exit()
 
     if not TEST_MODE and autostart.is_enabled():
         autostart.enable_autostart()  # Migrate legacy --silent login entries.
@@ -1277,10 +1403,18 @@ def main() -> None:
             ]
         else:
             selected = TASKS
+        if needs_elevation(selected):
+            if not request_elevation(sys.argv[1:]):
+                print("Elevation cancelled or unavailable; no tasks started.")
+            return
         run_tasks_cli(selected, args.export_log)
         return
 
     if SILENT_MODE:
+        if needs_elevation(TASKS):
+            if not request_elevation(sys.argv[1:]):
+                print("Elevation cancelled or unavailable; no tasks started.")
+            return
         run_tasks_silent()
         return
 
@@ -1289,7 +1423,7 @@ def main() -> None:
     if not TEST_MODE:
         show_splash()
 
-    root = ttkb.Window(title=APP_NAME, themename="superhero")
+    root = ttkb.Window(title=APP_NAME, themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
     set_window_icon(root)
     create_gui(root)
     try:

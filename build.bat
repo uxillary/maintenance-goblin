@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 
 set ICON=%~dp0goblin.ico
 set ENTRY=%~dp0src\maintenance_goblin.py
@@ -15,6 +16,7 @@ del /q MaintenanceGoblin.spec 2>nul
 "%PYTHON%" -m PyInstaller ^
   --onefile ^
   --windowed ^
+  --manifest "%~dp0app.manifest" ^
   --name "MaintenanceGoblin" ^
   --icon "%ICON%" ^
   --add-data "%ICON%;." ^
@@ -23,4 +25,5 @@ del /q MaintenanceGoblin.spec 2>nul
   --clean ^
   "%ENTRY%"
 
-endlocal
+set BUILD_RESULT=%ERRORLEVEL%
+endlocal & exit /b %BUILD_RESULT%

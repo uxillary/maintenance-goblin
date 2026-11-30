@@ -14,13 +14,15 @@ The visual identity is approachable and slightly playful, but system operations,
 
 The application currently provides:
 
-- A responsive Overview dashboard with live CPU, memory, system-drive, OS, version, and elevation information
+- A workflow-led Overview with live CPU, memory and storage usage bars, a task plan with original semantic icons, bulk selection controls, and a pinned primary action
+- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3), and a persisted explicit theme selector
 - Six individually selectable maintenance tasks executed sequentially in a worker thread
 - Per-task queued, running, successful, failed, skipped, and indeterminate states
 - Current-task and session timers, approximate duration guidance, indeterminate task activity, and determinate overall progress
 - A Logs view with live command output and timestamped text-report export
-- A Settings view with three themes, launch-at-sign-in control, and the local achievement Gallery
-- Administrator relaunch for real GUI, CLI, and silent maintenance
+- A Settings view with Slate, Charcoal and Daylight themes, launch-at-sign-in control, and the local achievement Gallery
+- Dashboard opens without elevation; SFC, DISM, CHKDSK, and optimization request administrator access on Run. Clear Temp and Disk Cleanup do not require application elevation.
+- Elevated GUI handoff preserves selected tasks and requires Run again; cancelled UAC starts no tasks. CLI/silent retain explicit maintenance invocation.
 - A safe `--test` mode that simulates tasks without elevation, maintenance changes, or achievement writes
 - Launch-at-sign-in opens the dashboard without maintenance; overlapping dashboard sessions are blocked
 - Source-oriented CLI and silent modes with task filters and optional log export
@@ -45,7 +47,7 @@ Commands resolve the Windows installation drive. DISM runs before SFC. Output st
 
 Settings and achievements are stored in `%APPDATA%\MaintenanceGoblin\config`. Task logs and exported reports are stored in `%APPDATA%\MaintenanceGoblin\logs`.
 
-The codebase contains an asynchronous GitHub release checker, but its repository identifier is still a placeholder. Treat update checking as unfinished and do not advertise it as working. Remote-log delivery has been removed; report exports remain local.
+The asynchronous update checker queries `uxillary/maintenance-goblin`, compares SemVer precedence, and notifies only about newer releases. Links open the official GitHub Releases page; binaries are never downloaded or executed automatically. Network failures are quiet. Remote-log delivery has been removed; report exports remain local.
 
 The released app should otherwise be described as having no telemetry or advertising.
 
@@ -59,11 +61,13 @@ Pushing a `v*` tag triggers `.github/workflows/release.yml`, which:
 
 1. Runs the unit tests on Windows.
 2. Builds `MaintenanceGoblin.exe`.
-3. Creates `MaintenanceGoblin.exe.sha256`.
-4. Creates or updates the matching GitHub Release.
+3. Requires signing credentials, signs and verifies the expected timestamped Authenticode signer, then creates `MaintenanceGoblin.exe.sha256`.
+4. Re-verifies the downloaded artifact signature and checksum before creating or updating the matching GitHub Release.
 5. Attaches the executable and checksum.
 
-The executable and installer are currently unsigned. Windows may therefore display an unknown-publisher or SmartScreen warning. File metadata does not constitute code signing.
+Existing published binaries and local development builds may be unsigned. Production publishing is blocked until signing credentials are configured and signature verification passes. No signing credentials are required for local builds/tests. The installer is not published. File metadata does not constitute code signing.
+
+`app.manifest` requests asInvoker execution, Windows 10/11 compatibility, and PerMonitorV2 DPI awareness. Icons and version resources are embedded; bundled icons resolve from `_MEIPASS`. Visual DPI checks on Windows 10/11 remain manual.
 
 ## Versioning
 
@@ -101,7 +105,7 @@ Resources must work both from source and from PyInstaller’s temporary bundle d
 
 Use “Maintenance Goblin” for the product name and `MaintenanceGoblin.exe` for the release binary. Keep wording concise, factual, and consistent with a safe Windows utility.
 
-Current screenshots are:
+Legacy screenshots (predate M02A; retained as historical assets, not current UI evidence):
 
 - `docs/img/ui1.png` — Overview dashboard
 - `docs/img/ui2.png` — Logs view
@@ -112,7 +116,6 @@ Do not refer to a History view, installer download, working automatic updates, c
 
 These are possible directions, not current features:
 
-- Working GitHub release update checks
 - Maintenance history
 - Maintenance profiles or scheduling
 - System tray integration
@@ -134,3 +137,9 @@ Before changing behaviour:
 5. Update versioned documentation and metadata when behaviour changes.
 
 Prioritise safety, correctness, release reliability, clear feedback, and maintainability over adding surface area.
+
+## M02A visual implementation
+
+`src/ui_visuals.py` contains the shared palettes and original MIT-licensed line icon artwork, rasterized locally at the display scale using the existing Pillow dependency of ttkbootstrap. PyInstaller includes this imported module automatically; the existing bundled goblin icon is retained. No remote assets or icon fonts are used. CPU and memory bars represent usage; storage represents used capacity with free bytes displayed. Theme choices persist during normal use; simulation applies themes without saving settings.
+
+Real Tk regression checks exercise all themes at 1040×850 and 760×660, selection controls and simulated sessions. Multi-monitor DPI, Windows 10/11 acceptance, live UAC and successful production signing remain outstanding manual checks from M01.

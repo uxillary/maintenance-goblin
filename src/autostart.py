@@ -8,7 +8,7 @@ if os.name == "nt":  # pragma: no cover - Windows specific
     import winreg
 
 APP_NAME = "Maintenance Goblin"
-RUN_KEY = r"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 def enable_autostart() -> None:
