@@ -2,6 +2,7 @@
 
 import os
 import sys
+import subprocess
 
 if os.name == "nt":  # pragma: no cover - Windows specific
     import winreg
@@ -15,9 +16,12 @@ def enable_autostart() -> None:
 
     if os.name != "nt":
         return
-    path = sys.executable if getattr(sys, "frozen", False) else os.path.abspath(sys.argv[0])
+    args = [sys.executable]
+    if not getattr(sys, "frozen", False):
+        args.append(os.path.abspath(sys.argv[0]))
+    args.append("--startup")
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, f'"{path}" --silent')
+        winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(args))
 
 
 def disable_autostart() -> None:

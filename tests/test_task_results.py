@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -71,8 +72,8 @@ class TaskResultTests(unittest.TestCase):
         task = next(task for task in app.TASKS if task.label == label)
         with TemporaryDirectory() as directory, patch.object(app, "LOG_DIR", directory), \
                 patch.object(app, "TEST_MODE", False), \
-                patch.object(app.subprocess, "run", return_value=subprocess.CompletedProcess(
-                    task.command, code, stdout, stderr
+                patch.object(app, "stream_command", side_effect=lambda task, log, ui: (
+                    app.log_message(log, stdout + stderr) or (code, stdout, stderr)
                 )), patch.object(app.achievements, "record", return_value=[]) as record:
             outcome = app.run_task(task, self.ui)
             log_text = (Path(directory) / task.log_file).read_text(encoding="utf-8") if task.log_file else ""
@@ -107,7 +108,7 @@ class TaskResultTests(unittest.TestCase):
 
     def test_command_exception_and_skipped_temp(self) -> None:
         task = next(task for task in app.TASKS if task.label == "Drive Optimization")
-        with patch.object(app, "TEST_MODE", False), patch.object(app.subprocess, "run", side_effect=OSError("missing")), \
+        with patch.object(app, "TEST_MODE", False), patch.object(app, "stream_command", side_effect=OSError("missing")), \
                 patch.object(app.achievements, "record") as record:
             self.assertEqual(app.run_task(task, self.ui).status, "failed")
             record.assert_not_called()
@@ -127,6 +128,58 @@ class TaskResultTests(unittest.TestCase):
                 patch.object(app.subprocess, "run") as run, patch.object(app.achievements, "record", return_value=[]):
             self.assertEqual(app.run_task(task, self.ui).status, "successful")
             run.assert_not_called()
+
+    def test_streams_both_pipes_and_utf16_progress(self) -> None:
+        task = next(t for t in app.TASKS if t.label == "SFC Scan")
+        process = SimpleNamespace(stdout=io.BytesIO("50%\r100%\n".encode("utf-16")),
+                                  stderr=io.BytesIO(b"warning\n"), wait=lambda: 7)
+        with patch.object(app.subprocess, "Popen", return_value=process) as popen:
+            code, out, err = app.stream_command(task, self.log, {})
+        self.assertEqual((code, out, err), (7, "50%\r100%\n", "warning\n"))
+        self.assertFalse(popen.call_args.kwargs["shell"])
+        self.assertIn("50%", "".join(self.log.messages))
+
+    def test_dynamic_drive_and_order(self) -> None:
+        with patch.object(app, "system_drive", return_value="D:"):
+            disk = next(t for t in app.TASKS if t.label == "Check Disk")
+            self.assertEqual(app.command_args(disk), ["chkdsk", "D:"])
+        self.assertEqual(app.TASKS[0].label, "DISM Health Restore")
+
+    def test_simulation_blocks_cleanup_and_achievements(self) -> None:
+        with patch.object(app, "TEST_MODE", True), patch.object(app.time, "sleep"), \
+                patch.object(app.os, "remove") as remove, patch.object(app.achievements, "record") as record:
+            task = next(t for t in app.TASKS if t.label == "Clear Temp")
+            app.run_task(task, self.ui)
+            app.clear_temp(self.log)
+            remove.assert_not_called()
+            record.assert_not_called()
+
+    def test_unknown_localized_output_is_indeterminate(self) -> None:
+        for label in ("SFC Scan", "DISM Health Restore", "Check Disk"):
+            outcome, _, recorded = self.run_command(label, 0, "Vorgang beendet")
+            self.assertEqual((outcome.status, recorded), ("indeterminate", 0))
+
+    def test_cleanup_skips_reparse_entries_and_counts_bytes(self) -> None:
+        with TemporaryDirectory() as root, patch.dict(app.os.environ, {"TEMP": root}), \
+                patch.object(app, "TEST_MODE", False):
+            target = Path(root) / "file"
+            target.write_bytes(b"abc")
+            outcome = app.clear_temp(self.log)
+            self.assertIn("removed 3 bytes", outcome.message)
+            self.assertFalse(target.exists())
+
+    def test_cleanup_refuses_reparse_root(self) -> None:
+        with TemporaryDirectory() as root, patch.dict(app.os.environ, {"TEMP": root}), \
+                patch.object(app, "TEST_MODE", False), \
+                patch.object(app.os, "lstat", return_value=SimpleNamespace(st_mode=0, st_file_attributes=0x400)), \
+                patch.object(app.os, "remove") as remove:
+            self.assertEqual(app.clear_temp(self.log).status, "skipped")
+            remove.assert_not_called()
+
+    def test_active_session_is_not_started_again(self) -> None:
+        with patch.object(app.threading, "Thread") as thread:
+            app.run_selected_tasks({"session_active": True})
+            thread.assert_not_called()
 
     def test_dashboard_uses_failed_result(self) -> None:
         task = app.TASKS[0]

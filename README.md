@@ -10,10 +10,10 @@ Maintenance Goblin is a Windows 10/11 desktop utility for running legitimate bui
 - Selectable maintenance plan with per-task outcomes, elapsed time, duration guidance, and overall progress
 - System File Checker (`sfc /scannow`)
 - Windows image repair (`DISM /Online /Cleanup-Image /RestoreHealth`)
-- Read-only system-drive check (`chkdsk C:`)
+- Read-only system-drive check (`chkdsk <system drive>`)
 - Temporary-file cleanup that skips files Windows will not release
 - Windows Disk Cleanup (`cleanmgr`)
-- Drive-aware Windows optimization (`defrag C: /O`)
+- Drive-aware Windows optimization (`defrag <system drive> /O`)
 - Dedicated Logs view with text-report export
 - Three application themes, optional launch at sign-in, and local achievements
 - Safe simulation mode for development and demonstrations
@@ -67,3 +67,5 @@ An NSIS definition is available in `installer.nsi`, but the automated release wo
 - [Contributing](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [MIT License](LICENSE)
+
+Commands stream stdout and stderr to local logs. SFC/DISM percentages appear when available; unknown localized results remain indeterminate. DISM precedes SFC. The Windows system drive is resolved automatically. Temporary cleanup skips reparse points and inaccessible entries and reports file bytes removed. Simulation does not award real achievements. Launch-at-sign-in opens the dashboard without running maintenance.

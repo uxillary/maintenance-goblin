@@ -17,6 +17,11 @@ import os
 import platform
 import queue
 import subprocess
+import ntpath
+import re
+import stat
+import codecs
+import locale
 import sys
 import threading
 import time
@@ -31,7 +36,6 @@ from ttkbootstrap.scrolled import ScrolledText
 
 import achievements
 import autostart
-import log_delivery
 import updater
 from config_manager import load_json, save_json
 
@@ -63,7 +67,7 @@ APP_DIR = os.path.join(
 )
 LOG_DIR = os.path.join(APP_DIR, "logs")
 
-SETTINGS = load_json("settings.json", {"autostart": False, "remote_log": {"url": ""}})
+SETTINGS = load_json("settings.json", {"autostart": False})
 
 TEST_MODE = False
 DEBUG_MODE = False
@@ -210,44 +214,102 @@ def interpret_command_result(task: Task, returncode: int, stdout: str, stderr: s
     return TaskResult(status, message, returncode, stdout, stderr)
 
 
-def clear_temp(log_widget: tk.Text) -> TaskResult:
-    """Remove files in the Windows temporary directory."""
+def system_drive() -> str:
+    """Resolve the Windows installation drive without guessing C:."""
+    if os.name == "nt":
+        buffer = ctypes.create_unicode_buffer(32768)
+        if ctypes.windll.kernel32.GetWindowsDirectoryW(buffer, len(buffer)):
+            drive = ntpath.splitdrive(buffer.value)[0]
+            if drive:
+                return drive
+    drive = os.environ.get("SystemDrive", "")
+    if re.fullmatch(r"[A-Za-z]:", drive):
+        return drive
+    raise OSError("Cannot resolve the Windows system drive")
 
-    temp_path = os.environ.get("TEMP", "")
-    if not temp_path or not os.path.isdir(temp_path):
+
+def clear_temp(log_widget: tk.Text) -> TaskResult:
+    """Delete regular files only, without traversing links or reparse points."""
+    if TEST_MODE:
+        return TaskResult("skipped", "Cleanup disabled in simulation.")
+    root = os.environ.get("TEMP", "")
+    if not root or not os.path.isabs(root):
         return TaskResult("skipped", "Temporary directory is unavailable.")
-    count = 0
-    skipped = 0
-    for root_dir, _dirs, files in os.walk(temp_path):
-        for name in files:
+    root = os.path.abspath(root)
+    deleted = skipped = removed = 0
+    def safe(path):
+        info = os.lstat(path)
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            return False
+        return True
+    # Reject a drive root, protected directories, and any linked ancestor.
+    try:
+        protected = [os.path.abspath(x) for x in (os.environ.get("SystemRoot", ""), os.path.expanduser("~")) if x]
+        if os.path.dirname(root) == root or any(
+            os.path.commonpath([root, path]) == root for path in protected
+            if os.path.splitdrive(root)[0].lower() == os.path.splitdrive(path)[0].lower()
+        ):
+            raise OSError("Unsafe temporary directory")
+        current = root
+        while True:
+            if not safe(current):
+                raise OSError("Linked temporary directory")
+            parent = os.path.dirname(current)
+            if parent == current:
+                break
+            current = parent
+        def visit(directory):
+            nonlocal deleted, skipped, removed
             try:
-                os.remove(os.path.join(root_dir, name))
-                count += 1
+                with os.scandir(directory) as entries:
+                    for entry in entries:
+                        try:
+                            # Recheck ancestry immediately before each operation.
+                            ancestor = entry.path
+                            while ancestor != root:
+                                if not safe(ancestor):
+                                    raise OSError("Reparse point")
+                                ancestor = os.path.dirname(ancestor)
+                            if not safe(root):
+                                raise OSError("Reparse point")
+                            info = entry.stat(follow_symlinks=False)
+                            if stat.S_ISDIR(info.st_mode):
+                                visit(entry.path)
+                            elif stat.S_ISREG(info.st_mode):
+                                os.remove(entry.path)
+                                deleted += 1
+                                removed += info.st_size
+                            else:
+                                skipped += 1
+                        except OSError:
+                            skipped += 1
             except OSError:
                 skipped += 1
-    log_message(log_widget, f"🧹 Cleared {count} temp files; skipped {skipped} inaccessible files.")
-    if skipped:
-        return TaskResult("indeterminate", f"Cleared {count} temp files; skipped {skipped} inaccessible files.")
-    return TaskResult("successful", f"Cleared {count} temp files.")
+        visit(root)
+    except OSError as exc:
+        return TaskResult("skipped", f"Cleanup refused: {exc}")
+    message = f"Deleted {deleted} files; skipped {skipped} entries; removed {removed} bytes (file sizes)."
+    log_message(log_widget, message)
+    return TaskResult("indeterminate" if skipped else "successful", message)
 
 
 TASKS: list[Task] = [
-    Task(
-        "SFC Scan",
-        "sfc /scannow",
-        "sfc_log.txt",
-        parser=parse_sfc,
-    ),
     Task(
         "DISM Health Restore",
         "DISM /Online /Cleanup-Image /RestoreHealth",
         "dism_log.txt",
         parser=parse_dism,
     ),
-    Task("Check Disk", "chkdsk C:", "chkdsk_log.txt", parser=parse_chkdsk),
+    Task(
+        "SFC Scan",
+        "sfc /scannow",
+        "sfc_log.txt",
+        parser=parse_sfc,
+    ),
+    Task("Check Disk", "chkdsk", "chkdsk_log.txt", parser=parse_chkdsk),
     Task("Clear Temp", func=clear_temp),
     Task("Disk Cleanup", "cleanmgr"),
-    Task("Drive Optimization", "defrag C: /O", "defrag_log.txt"),
+    Task("Drive Optimization", "defrag", "defrag_log.txt"),
 ]
 
 TASK_DURATION_GUIDANCE = {
@@ -307,6 +369,70 @@ def estimate_total_duration(task_labels: list[str]) -> str:
     return f"roughly {minimum}–{maximum} min"
 
 
+def command_args(task: Task) -> list[str]:
+    args = task.command.split()
+    if task.label in {"Check Disk", "Drive Optimization"}:
+        args.append(system_drive())
+        if task.label == "Drive Optimization":
+            args.append("/O")
+    return args
+
+
+def stream_command(task: Task, log_widget, ui) -> tuple[int, str, str]:
+    """Drain both pipes concurrently; preserve decoded output and the exit code."""
+    process = subprocess.Popen(command_args(task), shell=False,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    chunks = queue.Queue()
+    def read_pipe(pipe, name):
+        try:
+            first = pipe.read(2)
+            encoding = "utf-16" if first in (b"\xff\xfe", b"\xfe\xff") else (
+                "utf-16-le" if len(first) == 2 and first[1] == 0 else locale.getpreferredencoding(False)
+            )
+            decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
+            pending = decoder.decode(first)
+            while True:
+                data = pipe.read(1)
+                if not data:
+                    pending += decoder.decode(b"", final=True)
+                    if pending:
+                        chunks.put((name, pending))
+                    break
+                value = decoder.decode(data)
+                pending += value
+                if value in ("\r", "\n"):
+                    chunks.put((name, pending))
+                    pending = ""
+        finally:
+            pipe.close()
+            chunks.put((name, None))
+    readers = [threading.Thread(target=read_pipe, args=(pipe, name), daemon=True)
+               for pipe, name in ((process.stdout, "stdout"), (process.stderr, "stderr"))]
+    for reader in readers:
+        reader.start()
+    captured = {"stdout": [], "stderr": []}
+    finished = 0
+    while finished < 2:
+        name, value = chunks.get()
+        if value is None:
+            finished += 1
+            continue
+        captured[name].append(value)
+        if value.strip():
+            log_message(log_widget, ("[stderr] " if name == "stderr" else "") + value.strip())
+        # Only SFC and DISM have a single scan/restore percentage we can display.
+        match = re.search(r"(?<![\d.,])(\d{1,3}(?:[.,]\d+)?)\s*%", value)
+        if match and task.label in {"SFC Scan", "DISM Health Restore"}:
+            percent = float(match.group(1).replace(",", "."))
+            if 0 <= percent <= 100 and "activity" in ui:
+                def update(percent=percent):
+                    ui["activity"].stop()
+                    ui["activity"].configure(mode="determinate", maximum=100, value=percent)
+                    ui["task_status_vars"][task.label].set(f"Running · {percent:g}%")
+                post_ui(ui, update)
+    return process.wait(), "".join(captured["stdout"]), "".join(captured["stderr"])
+
+
 def run_task(task: Task, ui: Dict[str, tk.Widget]) -> TaskResult:
     """Execute ``task`` and display output in the log widget."""
 
@@ -327,29 +453,22 @@ def run_task(task: Task, ui: Dict[str, tk.Widget]) -> TaskResult:
                     "successful", f"{task.label} completed."
                 )
             else:
-                process = subprocess.run(
-                    task.command, shell=True, capture_output=True, text=True,
-                    errors="replace",
-                )
-                stdout, stderr = process.stdout or "", process.stderr or ""
-                outcome = interpret_command_result(task, process.returncode, stdout, stderr)
+                code, stdout, stderr = stream_command(task, log_widget, ui)
+                outcome = interpret_command_result(task, code, stdout, stderr)
                 if task.log_file:
                     os.makedirs(LOG_DIR, exist_ok=True)
                     with open(os.path.join(LOG_DIR, task.log_file), "w", encoding="utf-8") as fh:
                         fh.write(stdout)
                         if stderr:
                             fh.write(f"\n[stderr]\n{stderr}")
-                if stdout.strip():
-                    log_message(log_widget, stdout.strip())
-                if stderr.strip():
-                    log_message(log_widget, f"[stderr]\n{stderr.strip()}")
+
         except Exception as exc:  # pragma: no cover - defensive
             outcome = TaskResult("failed", f"Error during {task.label}: {exc}")
 
     icon = {"successful": "✅", "failed": "❌", "skipped": "⏭", "indeterminate": "⚠"}[outcome.status]
     code = f" (exit code {outcome.returncode})" if outcome.returncode is not None else ""
     log_message(log_widget, f"{icon} {task.label}: {outcome.status}{code}. {outcome.message}")
-    if outcome.status == "successful":
+    if outcome.status == "successful" and not TEST_MODE:
         try:
             for name in achievements.record(task.label):
                 log_message(log_widget, f"Achievement unlocked: {name}")
@@ -490,15 +609,15 @@ def get_system_info() -> dict[str, str]:
     """Return concise system information for the overview cards."""
 
     memory = psutil.virtual_memory()
-    system_drive = os.environ.get("SystemDrive", "C:") + "\\"
-    disk = psutil.disk_usage(system_drive)
+    drive_root = system_drive() + "\\"
+    disk = psutil.disk_usage(drive_root)
     return {
         "cpu": f"{psutil.cpu_percent(interval=None):.0f}%",
         "cpu_detail": platform.processor() or "Processor usage",
         "ram": f"{memory.percent:.0f}%",
         "ram_detail": f"{memory.used / 1024**3:.1f} of {memory.total / 1024**3:.1f} GB used",
         "storage": f"{disk.free / 1024**3:.0f} GB free",
-        "storage_detail": f"{system_drive} · {disk.total / 1024**3:.0f} GB total",
+        "storage_detail": f"{drive_root} · {disk.total / 1024**3:.0f} GB total",
         "os": platform.platform(),
     }
 
@@ -531,7 +650,6 @@ def export_report(log_widget: tk.Text) -> None:
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
     log_message(log_widget, f"Report exported to {path}")
-    log_delivery.send_log(text)
 
 
 def show_update_dialog(ui: Dict[str, tk.Widget], latest: str, notes: str, url: str) -> None:
@@ -576,6 +694,8 @@ def show_splash() -> None:
 def run_selected_tasks(ui: Dict[str, object]) -> None:
     """Run selected dashboard tasks sequentially in a worker thread."""
 
+    if ui.get("session_active"):
+        return
     selected = [t for t in TASKS if ui["task_vars"][t.label].get()]
     if not selected:
         ui["status_var"].set("Select at least one maintenance task.")
@@ -619,7 +739,10 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
             "Queued" if task in selected else "Skipped"
         )
 
-    before = psutil.disk_usage("C:\\").free if not TEST_MODE else 0
+    try:
+        before = psutil.disk_usage(system_drive() + "\\").free if not TEST_MODE else 0
+    except OSError:
+        before = 0
 
     def worker() -> None:
         started = session_started
@@ -632,10 +755,17 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     ui.__setitem__("current_task", task),
                     ui.__setitem__("current_task_started", task_started),
                     ui["task_status_vars"][task.label].set("Running · 0s"),
+                    ui["activity"].stop(),
+                    ui["activity"].configure(mode="indeterminate", value=0),
+                    ui["activity"].start(12),
                     ui["status_var"].set(f"Running {task.label}…"),
                 ),
             )
-            outcome = run_task(task, ui)
+            try:
+                outcome = run_task(task, ui)
+            except Exception as exc:
+                outcome = TaskResult("failed", f"Worker error: {exc}")
+                log_message(ui["log"], outcome.message)
             counts[outcome.status] += 1
             task_elapsed = time.monotonic() - task_started
             progress_summary = f"{index}/{len(selected)} finished · {counts['successful']} successful · {counts['failed']} failed · {counts['indeterminate']} indeterminate · {counts['skipped']} skipped"
@@ -649,7 +779,10 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     ui["summary_var"].set(progress_summary),
                 ),
             )
-        after = psutil.disk_usage("C:\\").free if not TEST_MODE else 0
+        try:
+            after = psutil.disk_usage(system_drive() + "\\").free if not TEST_MODE else 0
+        except OSError:
+            after = before
         diff = (after - before) / (1024 ** 3)
         log_message(ui["log"], f"Free space change: {diff:.2f} GiB")
         elapsed = time.monotonic() - started
@@ -673,7 +806,13 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
             ),
         )
 
-    threading.Thread(target=worker, daemon=True).start()
+    try:
+        threading.Thread(target=worker, daemon=True).start()
+    except Exception as exc:
+        ui["session_active"] = False
+        ui["activity"].stop()
+        ui["run_button"].configure(state="normal")
+        ui["status_var"].set(f"Could not start maintenance: {exc}")
 
 
 def create_gui(root: ttkb.Window) -> None:
@@ -1024,6 +1163,8 @@ def create_gui(root: ttkb.Window) -> None:
     )
 
     def on_autostart() -> None:
+        if TEST_MODE:
+            return
         if autostart_var.get():
             autostart.enable_autostart()
         else:
@@ -1098,7 +1239,10 @@ def main() -> None:
     parser.add_argument(
         "--export-log", metavar="PATH", help="Save CLI log output to PATH"
     )
+    parser.add_argument("--startup", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.startup:
+        args.silent = args.cli = False
     global TEST_MODE, DEBUG_MODE, SILENT_MODE
     TEST_MODE = args.test
     DEBUG_MODE = args.debug
@@ -1116,6 +1260,8 @@ def main() -> None:
         )
         sys.exit()
 
+    if not TEST_MODE and autostart.is_enabled():
+        autostart.enable_autostart()  # Migrate legacy --silent login entries.
     os.makedirs(APP_DIR, exist_ok=True)
     os.makedirs(LOG_DIR, exist_ok=True)
     if args.cli:

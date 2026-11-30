@@ -21,7 +21,8 @@ The application currently provides:
 - A Logs view with live command output and timestamped text-report export
 - A Settings view with three themes, launch-at-sign-in control, and the local achievement Gallery
 - Administrator relaunch for real GUI, CLI, and silent maintenance
-- A safe `--test` mode that simulates tasks without elevation or system changes
+- A safe `--test` mode that simulates tasks without elevation, maintenance changes, or achievement writes
+- Launch-at-sign-in opens the dashboard without maintenance; overlapping dashboard sessions are blocked
 - Source-oriented CLI and silent modes with task filters and optional log export
 - Local configuration, achievements, task logs, and reports under `%APPDATA%\MaintenanceGoblin`
 
@@ -33,18 +34,18 @@ Tk widget updates from maintenance workers are routed through a queue and proces
 | --- | --- | --- |
 | SFC Scan | `sfc /scannow` | Checks and repairs protected Windows system files. |
 | DISM Health Restore | `DISM /Online /Cleanup-Image /RestoreHealth` | Repairs the Windows component store. |
-| Check Disk | `chkdsk C:` | Read-only system-drive diagnostic; no `/f`, `/r`, or `/x`. |
+| Check Disk | `chkdsk <system drive>` | Read-only system-drive diagnostic; no `/f`, `/r`, or `/x`. |
 | Clear Temp | Deletes available files below `%TEMP%` | Skips files that are locked or inaccessible. |
 | Disk Cleanup | `cleanmgr` | Opens the built-in Windows Disk Cleanup tool. |
-| Drive Optimization | `defrag C: /O` | Lets Windows select the appropriate optimization for the media type. |
+| Drive Optimization | `defrag <system drive> /O` | Lets Windows select the appropriate optimization for the media type. |
 
-The current commands target `C:` for CHKDSK and drive optimization. Documentation must not describe arbitrary-drive selection until it is implemented.
+Commands resolve the Windows installation drive. DISM runs before SFC. Output streams to local logs; SFC/DISM percentages are shown when available, with elapsed time otherwise. Unknown localized results remain indeterminate. Cleanup rejects linked roots and skips reparse points, reporting deleted/skipped entries and file bytes removed.
 
 ## Data and network behaviour
 
 Settings and achievements are stored in `%APPDATA%\MaintenanceGoblin\config`. Task logs and exported reports are stored in `%APPDATA%\MaintenanceGoblin\logs`.
 
-The codebase contains an asynchronous GitHub release checker, but its repository identifier is still a placeholder. Treat update checking as unfinished and do not advertise it as working. A legacy remote-log delivery helper also exists but has no user-facing configuration; do not present remote log delivery as a product feature.
+The codebase contains an asynchronous GitHub release checker, but its repository identifier is still a placeholder. Treat update checking as unfinished and do not advertise it as working. Remote-log delivery has been removed; report exports remain local.
 
 The released app should otherwise be described as having no telemetry or advertising.
 
@@ -92,7 +93,7 @@ Prefer built-in Windows functionality, explicit descriptions, and read-only diag
 
 ## Architecture
 
-The application is still centred on `src/maintenance_goblin.py`, supported by small modules for achievements, autostart, configuration, log delivery, project serialization, and update checking. Refactor incrementally when it improves current work; do not perform a speculative rewrite.
+The application is still centred on `src/maintenance_goblin.py`, supported by small modules for achievements, autostart, configuration, project serialization, and update checking. Refactor incrementally when it improves current work; do not perform a speculative rewrite.
 
 Resources must work both from source and from PyInstaller’s temporary bundle directory. Do not assume the executable directory is writable.
 
