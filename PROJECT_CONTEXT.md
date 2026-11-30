@@ -18,7 +18,9 @@ The application currently provides:
 - Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3), and a persisted explicit theme selector
 - Six individually selectable maintenance tasks executed sequentially in a worker thread
 - Per-task queued, running, successful, failed, skipped, and indeterminate states
-- Current-task and session timers, approximate duration guidance, indeterminate task activity, and determinate overall progress
+- Current-task/session timers, genuine percentages where supported, determinate overall progress, an Overview log tail, and a safe stop-after-current control
+- CPU/memory Canvas sparklines with bounded in-memory histories; unavailable measurements leave gaps
+- Optional static goblin state text and configurable activity motion that respects the Windows animation preference
 - A Logs view with live command output and timestamped text-report export
 - A Settings view with Slate, Charcoal and Daylight themes, launch-at-sign-in control, and the local achievement Gallery
 - Dashboard opens without elevation; SFC, DISM, CHKDSK, and optimization request administrator access on Run. Clear Temp and Disk Cleanup do not require application elevation.
@@ -143,3 +145,13 @@ Prioritise safety, correctness, release reliability, clear feedback, and maintai
 `src/ui_visuals.py` contains the shared palettes and original MIT-licensed line icon artwork, rasterized locally at the display scale using the existing Pillow dependency of ttkbootstrap. PyInstaller includes this imported module automatically; the existing bundled goblin icon is retained. No remote assets or icon fonts are used. CPU and memory bars represent usage; storage represents used capacity with free bytes displayed. Theme choices persist during normal use; simulation applies themes without saving settings.
 
 Real Tk regression checks exercise all themes at 1040×850 and 760×660, selection controls and simulated sessions. Multi-monitor DPI, Windows 10/11 acceptance, live UAC and successful production signing remain outstanding manual checks from M01.
+
+## M02B live feedback
+
+System metrics are sampled independently every two seconds. CPU and memory charts retain at most 60 seconds (and 64 observations), with no invented history or interpolation across unavailable samples. CPU needs an initial baseline before showing a reading. Storage labels show used/free percentages and free, used and total GiB. Metrics remain genuine in simulation. No metric history is persisted.
+
+Queued/running/successful/failed/skipped/indeterminate task states have text and symbols alongside color. A successful diagnostic command may still have findings: `TaskResult.attention` marks recognized CHKDSK problems and drives the completion attention state. Unknown results still require review. The Overview console shows a bounded tail while Logs retains complete output. Goblin states are static, optional, and driven by actual session events; there is no decorative companion animation. Activity motion can be disabled in Settings and is suppressed when Windows client-area animations are disabled.
+
+Stop after current task never kills an operation: pending tasks are marked skipped when the current task returns. Closing during a run requests that same safe stop and defers closing until the current operation finishes. Sampling, event polling, session timers and tooltip callbacks are cancelled on window destruction; worker threads never update Tk directly. A long-running Windows tool may therefore delay closing. Explicit process termination by Windows is outside this guarantee.
+
+M02B tests cover time/count bounds and missing data, diagnostics with findings, phase changes, safe stopping, console retention, timer cleanup, and simulated execution. Targeted desktop inspection verified live sparklines and simulated completion without real maintenance. Windows 10/11, assistive-technology, multi-monitor DPI, live UAC and successful production-signing acceptance remain outstanding.

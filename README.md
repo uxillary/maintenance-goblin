@@ -83,3 +83,13 @@ Update notifications link to official GitHub Releases for manual downloads. Noth
 Use Select all / Deselect all or individual task checkboxes to build a plan, then Run selected tasks. The action area stays below the scrolling plan at compact window sizes. Usage bars show genuine CPU, memory and used storage percentages; they are not health scores. Actual SFC/DISM progress is used when available; other operations retain elapsed time and indeterminate activity.
 
 Use Alt+1/2/3 or Ctrl+Tab to navigate Overview, Logs and Settings. Tab reaches selection and action controls. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export Report writes a local text report. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
+
+## Live feedback and safe stopping
+
+CPU and memory sparklines show up to one minute of genuine observations, sampled every two seconds. They build history as the app runs; missing measurements leave gaps. Storage reports used/free percentages and capacity in GiB. Simulation changes only maintenance activity; its system metrics remain real.
+
+Overview includes a compact live activity console with a Full logs link. Task symbols and text distinguish execution outcomes. A successful scan can still have findings; completion highlights results needing review rather than claiming the PC is healthy. Hover a task title, or focus its checkbox, for context about its operation and permissions.
+
+Stop after current task lets the current Windows operation finish normally and skips pending tasks. Closing during maintenance requests the same safe stop, so a long operation may delay closing. No Windows repair operation is forcibly terminated by this control.
+
+Settings can hide the static goblin status and disable activity-indicator motion. Windows' client-area animation preference is also respected. These preferences are saved only in normal mode. Metric histories stay in memory and sampling stops on close.

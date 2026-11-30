@@ -38,6 +38,8 @@ import achievements
 import autostart
 import updater
 import ui_visuals
+import live_feedback
+from ttkbootstrap.tooltip import ToolTip
 
 ui_visuals.install_palettes()
 from config_manager import load_json, save_json
@@ -114,6 +116,7 @@ class TaskResult:
     returncode: Optional[int] = None
     stdout: str = ""
     stderr: str = ""
+    attention: bool = False
 
 
 def is_admin() -> bool:
@@ -201,6 +204,7 @@ def interpret_command_result(task: Task, returncode: int, stdout: str, stderr: s
     """Interpret tool output conservatively; a command exit alone is not a repair result."""
 
     output = f"{stdout}\n{stderr}".lower()
+    attention = False
     if task.label == "SFC Scan":
         if "unable to fix some" in output or "could not perform the requested operation" in output:
             status, message = "failed", "SFC could not complete the repair."
@@ -230,6 +234,7 @@ def interpret_command_result(task: Task, returncode: int, stdout: str, stderr: s
             "found problems" in output or "found errors" in output or "errors found" in output
         ):
             status, message = "successful", "CHKDSK completed the read-only scan and found problems. Review the log."
+            attention = True
         elif returncode != 0:
             status, message = "failed", "CHKDSK could not confirm a completed scan. Review the log."
         else:
@@ -240,7 +245,7 @@ def interpret_command_result(task: Task, returncode: int, stdout: str, stderr: s
         status, message = "successful", f"{task.label} completed."
     else:
         status, message = "failed", f"{task.label} exited with code {returncode}."
-    return TaskResult(status, message, returncode, stdout, stderr)
+    return TaskResult(status, message, returncode, stdout, stderr, attention)
 
 
 def system_drive() -> str:
@@ -561,38 +566,103 @@ def run_tasks_cli(tasks: list[Task], export_log: Optional[str] = None) -> None:
 
 
 class UIThreadLogger:
-    """Queue text operations so worker threads never touch Tk directly."""
+    """Mirror output on the Tk thread; keep only a small Overview tail."""
+    def __init__(self, events, text, preview=None, ui=None):
+        self.events, self._text, self.preview, self.ui = events, text, preview, ui
 
-    def __init__(self, events: queue.Queue, text: tk.Text) -> None:
-        self.events = events
-        self._text = text
+    def _post(self, action):
+        if not self.ui or not self.ui.get("closed"):
+            self.events.put(action)
 
-    def configure(self, **kwargs: object) -> None:
-        self.events.put(lambda: self._text.configure(**kwargs))
+    def configure(self, **kwargs):
+        self._post(lambda: self._text.configure(**kwargs))
 
-    def insert(self, index: str, message: str) -> None:
-        self.events.put(lambda: self._text.insert(index, message))
+    def insert(self, index, message):
+        def append():
+            self._text.insert(index, message)
+            if self.preview is not None:
+                self.preview.configure(state="normal")
+                self.preview.insert("end", message[-2000:])
+                lines = int(self.preview.index("end-1c").split(".")[0])
+                if lines > 3:
+                    self.preview.delete("1.0", f"{lines-2}.0")
+                self.preview.see("end")
+                self.preview.configure(state="disabled")
+        self._post(append)
 
-    def see(self, index: str) -> None:
-        self.events.put(lambda: self._text.see(index))
+    def see(self, index):
+        self._post(lambda: self._text.see(index))
 
 
-def post_ui(ui: Dict[str, object], callback: Callable[[], None]) -> None:
-    """Schedule ``callback`` for the Tk main thread."""
+def post_ui(ui, callback):
+    if not ui.get("closed"):
+        ui["events"].put(callback)
 
-    ui["events"].put(callback)  # type: ignore[union-attr]
+
+def process_ui_events(ui):
+    if ui.get("closed"):
+        return
+    for _ in range(200):
+        try:
+            callback = ui["events"].get_nowait()
+        except queue.Empty:
+            break
+        callback()
+        if ui.get("closed"):
+            return
+    ui["events_job"] = ui["root"].after(50, lambda: process_ui_events(ui))
 
 
-def process_ui_events(ui: Dict[str, object]) -> None:
-    """Drain queued worker updates and continue polling."""
+def reduced_motion():
+    if os.name == "nt":
+        try:
+            enabled = ctypes.c_int(1)
+            if ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0):
+                return not bool(enabled.value)
+        except (OSError, AttributeError):
+            pass
+    return False
 
-    events: queue.Queue = ui["events"]  # type: ignore[assignment]
-    try:
-        while True:
-            events.get_nowait()()
-    except queue.Empty:
-        pass
-    ui["root"].after(50, lambda: process_ui_events(ui))  # type: ignore[union-attr]
+
+def start_activity(ui):
+    if ui.get("motion", True):
+        ui["activity"].start(12)
+
+
+def set_session_phase(ui, phase):
+    ui["phase"] = phase
+    if "action_frame" in ui:
+        ui["action_frame"].configure(style="Active.TFrame" if phase == "working" else "Surface.TFrame")
+        ui["stop_button"].configure(state="normal" if phase == "working" else "disabled")
+        ui["companion_var"].set({"idle": "Goblin standing by", "working": "Goblin on duty", "finished": "Goblin finished · review results", "attention": "Goblin needs your attention", "stopped": "Goblin stopped after current task"}[phase])
+        for control in ui["selection_controls"]:
+            control.configure(state="disabled" if phase == "working" else "normal")
+        if phase != "working":
+            job = ui.pop("timer_job", None)
+            if job:
+                ui["root"].after_cancel(job)
+
+
+def stop_after_current(ui):
+    if ui.get("session_active"):
+        ui["stop_event"].set()
+        ui["status_var"].set("Stopping after the current task · Windows operations will finish normally.")
+        if "stop_button" in ui:
+            ui["stop_button"].configure(state="disabled")
+
+
+def close_dashboard(ui):
+    if ui.get("session_active"):
+        ui["close_requested"] = True
+        stop_after_current(ui)
+        return
+    ui["closed"] = True
+    for key in ("sample_job", "events_job", "timer_job"):
+        job = ui.pop(key, None)
+        if job:
+            ui["root"].after_cancel(job)
+    ui["activity"].stop()
+    ui["root"].destroy()
 
 
 def configure_readability_styles(style: ttkb.Style) -> None:
@@ -608,6 +678,7 @@ def configure_readability_styles(style: ttkb.Style) -> None:
     style.configure("Vertical.TScrollbar", arrowsize=10, width=10)
     style.configure("TNotebook.Tab", padding=(18, 12), font=("Segoe UI", 10, "bold"))
     style.configure("Surface.TFrame", background=surface)
+    style.configure("Active.TFrame", background=surface, borderwidth=2, relief="solid", bordercolor=accent)
     style.configure("Surface.TLabel", background=surface, foreground=fg)
     style.configure("Metric.TLabel", background=surface, foreground=fg, font=("Segoe UI", 22, "bold"))
     style.configure("Caption.TLabel", foreground=muted, font=("Segoe UI", 9))
@@ -659,42 +730,62 @@ def toggle_theme(style: ttkb.Style, root: Optional[tk.Misc] = None) -> str:
     return next_theme
 
 
-def get_system_info() -> dict[str, str]:
-    """Return concise system information for the overview cards."""
-
-    memory = psutil.virtual_memory()
-    cpu = psutil.cpu_percent(interval=None)
-    drive_root = system_drive() + "\\"
-    disk = psutil.disk_usage(drive_root)
-    return {
-        "cpu": f"{cpu:.0f}%",
-        "cpu_detail": "Current processor load",
-        "ram": f"{memory.percent:.0f}%",
-        "ram_detail": f"{memory.used / 1024**3:.1f} of {memory.total / 1024**3:.1f} GB used",
-        "storage": f"{disk.free / 1024**3:.0f} GB free",
-        "storage_detail": f"{drive_root} · {disk.total / 1024**3:.0f} GB total",
-        "os": platform.platform(),
-        "cpu_percent": cpu, "ram_percent": memory.percent, "storage_percent": disk.percent,
-    }
-
-
-def update_system_info(ui: Dict[str, tk.Widget]) -> None:
-    """Refresh the system information labels periodically."""
-
-    info = get_system_info()
-    ui["cpu_var"].set(info["cpu"])
-    ui["ram_var"].set(info["ram"])
-    ui["storage_var"].set(info["storage"])
-    ui["cpu_detail_var"].set(info["cpu_detail"])
-    ui["ram_detail_var"].set(info["ram_detail"])
-    ui["storage_detail_var"].set(info["storage_detail"])
+def get_system_info() -> dict:
+    """Sample independent metrics; one unavailable source must not hide the others."""
+    info = {"os": platform.platform()}
     for key in ("cpu", "ram", "storage"):
-        if key + "_meter" in ui:
-            ui[key + "_meter"].configure(value=info[key + "_percent"])
-    # OS generally does not change, set once
+        info.update({key: "Unavailable", key+"_detail": "Measurement unavailable", key+"_percent": None})
+    try:
+        cpu = psutil.cpu_percent(interval=None)
+        if not 0 <= cpu <= 100:
+            raise ValueError("Invalid CPU reading")
+        info.update(cpu=f"{cpu:.0f}%", cpu_detail="Processor load · last 60 seconds", cpu_percent=cpu)
+    except (OSError, RuntimeError, ValueError, TypeError):
+        pass
+    try:
+        memory = psutil.virtual_memory()
+        if not 0 <= memory.percent <= 100:
+            raise ValueError("Invalid memory reading")
+        info.update(ram=f"{memory.percent:.0f}%", ram_detail=f"{memory.used / 1024**3:.1f} / {memory.total / 1024**3:.1f} GiB used", ram_percent=memory.percent)
+    except (OSError, RuntimeError, ValueError, TypeError):
+        pass
+    try:
+        drive_root = system_drive() + "\\"
+        disk = psutil.disk_usage(drive_root)
+        if not 0 <= disk.percent <= 100:
+            raise ValueError("Invalid storage reading")
+        info.update(storage=f"{disk.free / 1024**3:.0f} GiB free",
+                    storage_detail=f"{drive_root} · {(disk.total-disk.free) / 1024**3:.0f} used / {disk.total / 1024**3:.0f} GiB",
+                    storage_percent=disk.percent)
+    except (OSError, RuntimeError, ValueError, TypeError):
+        pass
+    return info
+
+
+def update_system_info(ui: Dict[str, object]) -> None:
+    if ui.get("closed"):
+        return
+    info = get_system_info()
+    # psutil's first nonblocking CPU observation is a baseline, not a sample.
+    if not ui.get("cpu_warmed"):
+        ui["cpu_warmed"] = info["cpu_percent"] is not None
+        if ui["cpu_warmed"]:
+            info.update(cpu="Sampling…", cpu_percent=None)
+    now = time.monotonic()
+    for key in ("cpu", "ram", "storage"):
+        value = info[key+"_percent"]
+        ui[key+"_var"].set(info[key])
+        ui[key+"_detail_var"].set(info[key+"_detail"])
+        ui[key+"_meter"].configure(value=value if value is not None else 0)
+        if key in ui.get("histories", {}):
+            ui["histories"][key].add(now, value)
+            ui["sparklines"][key].redraw()
+    if "storage_split_var" in ui:
+        percent = info["storage_percent"]
+        ui["storage_split_var"].set(f"Used {percent:.0f}% · Free {100-percent:.0f}%" if percent is not None else "Used / free unavailable")
     if not ui["os_var"].get():
         ui["os_var"].set(info["os"])
-    ui["root"].after(2000, lambda: update_system_info(ui))
+    ui["sample_job"] = ui["root"].after(2000, lambda: update_system_info(ui))
 
 
 def export_report(log_widget: tk.Text) -> None:
@@ -780,12 +871,15 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
     session_started = time.monotonic()
     ui["session_started"] = session_started
     ui["session_active"] = True
+    ui["stop_event"] = threading.Event()
+    ui["results"] = []
+    set_session_phase(ui, "working")
     ui["current_task"] = None
     ui["current_task_started"] = None
     ui["session_elapsed_var"].set("Session elapsed: 0s")
     ui["current_elapsed_var"].set("Preparing selected tasks…")
     ui["activity_section"].grid()
-    ui["activity"].start(12)
+    start_activity(ui)
 
     def update_timers() -> None:
         if not ui.get("session_active"):
@@ -810,14 +904,26 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
         )
 
     try:
-        before = psutil.disk_usage(system_drive() + "\\").free if not TEST_MODE else 0
+        before = psutil.disk_usage(system_drive() + "\\").free if not TEST_MODE else None
     except OSError:
-        before = 0
+        before = None
 
     def worker() -> None:
         started = session_started
         counts = {"successful": 0, "failed": 0, "skipped": 0, "indeterminate": 0}
+        results = []
+        stopped = False
         for index, task in enumerate(selected, start=1):
+            if ui["stop_event"].is_set():
+                stopped = True
+                remaining = list(selected[index-1:])
+                counts["skipped"] += len(remaining)
+                for pending in remaining:
+                    result = TaskResult("skipped", "Stopped before this task started.")
+                    results.append(result)
+                    log_message(ui["log"], f"{pending.label}: skipped. {result.message}")
+                    post_ui(ui, lambda pending=pending: ui["task_status_vars"][pending.label].set("Skipped · stop requested"))
+                break
             task_started = time.monotonic()
             post_ui(
                 ui,
@@ -827,7 +933,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     ui["task_status_vars"][task.label].set("Running · 0s"),
                     ui["activity"].stop(),
                     ui["activity"].configure(mode="indeterminate", value=0),
-                    ui["activity"].start(12),
+                    start_activity(ui),
                     ui["status_var"].set(f"Running {task.label}…"),
                 ),
             )
@@ -836,6 +942,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
             except Exception as exc:
                 outcome = TaskResult("failed", f"Worker error: {exc}")
                 log_message(ui["log"], outcome.message)
+            results.append(outcome)
             counts[outcome.status] += 1
             task_elapsed = time.monotonic() - task_started
             progress_summary = f"{index}/{len(selected)} finished · {counts['successful']} successful · {counts['failed']} failed · {counts['indeterminate']} indeterminate · {counts['skipped']} skipped"
@@ -843,29 +950,43 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                 ui,
                 lambda task=task, index=index, task_elapsed=task_elapsed, outcome=outcome, progress_summary=progress_summary: (
                     ui["task_status_vars"][task.label].set(
-                        f"{outcome.status.capitalize()} · {format_duration(task_elapsed)}"
+                        f"{outcome.status.capitalize()}{' · findings' if outcome.attention else ''} · {format_duration(task_elapsed)}"
                     ),
                     ui["progress"].configure(value=index),
                     ui["summary_var"].set(progress_summary),
                 ),
             )
         try:
-            after = psutil.disk_usage(system_drive() + "\\").free if not TEST_MODE else 0
+            after = psutil.disk_usage(system_drive() + "\\").free if not TEST_MODE else None
         except OSError:
-            after = before
-        diff = (after - before) / (1024 ** 3)
-        log_message(ui["log"], f"Free space change: {diff:.2f} GiB")
+            after = None
+        if before is not None and after is not None:
+            diff = (after - before) / (1024 ** 3)
+            log_message(ui["log"], f"Free space change: {diff:.2f} GiB (includes other system activity)")
+        else:
+            log_message(ui["log"], "[Simulation] No space changes made." if TEST_MODE else "Free space change unavailable.")
         elapsed = time.monotonic() - started
+        phase = live_feedback.session_state(results, stopped)
+        findings = [result.message for result in results if live_feedback.attention_required(result)]
+        final_message = ("Simulation finished" if TEST_MODE else "Maintenance finished")
+        if stopped:
+            final_message = "Stopped after current task"
+        final_message += f" · {len(findings)} result(s) need review." if findings else " · execution results ready."
+        log_message(ui["log"], final_message)
+        for finding in findings:
+            log_message(ui["log"], f"Attention: {finding}")
         post_ui(
             ui,
             lambda: (
                 ui.__setitem__("session_active", False),
+                ui.__setitem__("results", results),
+                set_session_phase(ui, phase),
                 ui.__setitem__("current_task", None),
                 ui.__setitem__("current_task_started", None),
                 ui["activity"].stop(),
                 ui["activity_section"].grid_remove(),
-                ui["status_var"].set("Maintenance finished — review task results."),
-                ui["current_elapsed_var"].set("All selected tasks finished"),
+                ui["status_var"].set(final_message),
+                ui["current_elapsed_var"].set("Some tasks skipped" if stopped else "All selected tasks finished"),
                 ui["session_elapsed_var"].set(
                     f"Session elapsed: {format_duration(elapsed)}"
                 ),
@@ -873,6 +994,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     f"{counts['successful']} successful, {counts['failed']} failed, {counts['indeterminate']} indeterminate, {counts['skipped']} skipped · {format_duration(elapsed)}"
                 ),
                 ui["run_button"].configure(state="normal"),
+                close_dashboard(ui) if ui.get("close_requested") else None,
             ),
         )
 
@@ -880,6 +1002,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
         threading.Thread(target=worker, daemon=True).start()
     except Exception as exc:
         ui["session_active"] = False
+        set_session_phase(ui, "attention")
         ui["activity"].stop()
         ui["run_button"].configure(state="normal")
         ui["status_var"].set(f"Could not start maintenance: {exc}")
@@ -895,7 +1018,10 @@ def create_gui(root: ttkb.Window) -> None:
     root.rowconfigure(1, weight=1)
     root.columnconfigure(0, weight=1)
 
-    ui: Dict[str, object] = {"root": root, "events": queue.Queue()}
+    ui: Dict[str, object] = {"root": root, "events": queue.Queue(), "histories": {
+        key: live_feedback.MetricHistory() for key in ("cpu", "ram")}, "sparklines": {},
+        "motion": SETTINGS.get("activity_motion", True) and not reduced_motion(),
+        "selection_controls": [], "tooltips": [], "closed": False}
 
     header = ttk.Frame(root, padding=(24, 18, 24, 10))
     header.grid(row=0, column=0, sticky="ew")
@@ -910,6 +1036,9 @@ def create_gui(root: ttkb.Window) -> None:
     ttk.Label(
         header, text="Maintenance Goblin", style="Title.TLabel"
     ).grid(row=0, column=0, sticky="w", padx=(48,0))
+    ui["companion_var"] = tk.StringVar(value="Goblin standing by")
+    companion_label = ttk.Label(header, textvariable=ui["companion_var"], style="Caption.TLabel")
+    companion_label.grid(row=1, column=1, sticky="e")
     ttk.Label(
         header,
         text="A little care. A quieter goblin.",
@@ -919,7 +1048,7 @@ def create_gui(root: ttkb.Window) -> None:
         header,
         text=f"v{__version__}  ·  {'Administrator' if is_admin() else 'Standard user'}",
         style="DashboardMuted.TLabel",
-    ).grid(row=0, column=1, rowspan=2, sticky="e")
+    ).grid(row=0, column=1, sticky="e")
 
     nb = ttk.Notebook(root, padding=(18, 0, 18, 18))
     nb.grid(row=1, column=0, sticky="nsew")
@@ -932,7 +1061,7 @@ def create_gui(root: ttkb.Window) -> None:
     overview = ttk.Frame(nb, padding=(6, 8))
     nb.add(overview, text="  Overview  ")
     overview.columnconfigure(0, weight=1)
-    overview.rowconfigure(3, weight=1, minsize=90)
+    overview.rowconfigure(3, weight=1, minsize=0)
 
     stats = ttk.Frame(overview)
     stats.grid(row=0, column=0, sticky="ew")
@@ -970,6 +1099,19 @@ def create_gui(root: ttkb.Window) -> None:
         meter = ttk.Progressbar(card, maximum=100, bootstyle="success", length=100)
         meter.pack(fill="x", pady=(10,0))
         ui[value_key.replace("_var", "_meter")] = meter
+        key = value_key.replace("_var", "")
+        if key == "storage":
+            ui["storage_split_var"] = tk.StringVar(value="Used / free capacity")
+            ttk.Label(card, textvariable=ui["storage_split_var"], style="SurfaceMuted.TLabel").pack(anchor="w", pady=(8,0))
+        if key in ui["histories"]:
+            chart = live_feedback.Sparkline(card, ui["histories"][key], background=style.colors.inputbg)
+            chart.pack(fill="x", pady=(4,0))
+            ui["sparklines"][key] = chart
+            explanation = "Actual usage sampled every 2 seconds, up to 60 seconds. Gaps indicate unavailable measurements. Not a health score."
+        else:
+            explanation = "Bar shows used capacity. Free space and used / total capacity are shown in GiB. This is not a disk health diagnostic."
+        tip = ToolTip(card, text=explanation, delay=500)
+        ui["tooltips"].append(tip)
 
     os_var = tk.StringVar()
     ui["os_var"] = os_var
@@ -1032,6 +1174,14 @@ def create_gui(root: ttkb.Window) -> None:
         return "break"
 
     ui["task_canvas"] = task_canvas
+    console_frame = ttk.Frame(maintenance)
+    console_frame.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4,0))
+    console_frame.columnconfigure(0, weight=1)
+    ttk.Label(console_frame, text="LIVE ACTIVITY · SIMULATED" if TEST_MODE else "LIVE ACTIVITY", style="Caption.TLabel").grid(row=0, column=0, sticky="w")
+    ttk.Button(console_frame, text="Full logs →", command=lambda: nb.select(1), bootstyle="secondary-link", padding=0).grid(row=0,column=1,sticky="e")
+    preview = tk.Text(console_frame, height=2, font=("Cascadia Mono", 9), wrap="word", borderwidth=0, padx=8, pady=4, state="disabled", takefocus=True)
+    preview.grid(row=1, column=0, columnspan=2, sticky="ew")
+    ui["preview"] = preview
     task_canvas.bind("<Configure>", resize_task_list)
     task_list.bind("<Configure>", refresh_task_scrollregion)
     task_canvas.bind("<MouseWheel>", scroll_tasks)
@@ -1079,6 +1229,14 @@ def create_gui(root: ttkb.Window) -> None:
             item, text=task.label, font=("Segoe UI", 10, "bold")
         )
         title_label.grid(row=0, column=1, sticky="w")
+        explanation = descriptions[task.label] + ". " + ("Requests administrator access." if task.label in ADMIN_TASKS else "No application elevation required.")
+        if task.label == "Check Disk":
+            explanation += " Read-only; a successful scan may still report problems."
+        tip = ToolTip(title_label, text=explanation, delay=500)
+        ui["tooltips"].append(tip)
+        selector.bind("<FocusIn>", lambda event, tip=tip: tip.show_tip(), add="+")
+        selector.bind("<FocusOut>", lambda event, tip=tip: tip.hide_tip(), add="+")
+        ui["selection_controls"].append(selector)
         description_label = ttk.Label(
             item,
             text=descriptions[task.label],
@@ -1087,7 +1245,7 @@ def create_gui(root: ttkb.Window) -> None:
         )
         description_label.grid(row=1, column=1, sticky="w")
         item.bind("<Configure>", lambda event, label=description_label: label.configure(wraplength=max(160, event.width-300)))
-        selector.bind("<FocusIn>", lambda _event, item=item: task_canvas.yview_moveto(max(0, item.winfo_y()-8) / max(1, task_list.winfo_height())))
+        selector.bind("<FocusIn>", lambda _event, item=item: task_canvas.yview_moveto(max(0, item.winfo_y()-8) / max(1, task_list.winfo_height())), add="+")
         task_status_label = ttk.Label(
             item,
             textvariable=status_var,
@@ -1095,6 +1253,23 @@ def create_gui(root: ttkb.Window) -> None:
             wraplength=175,
             justify="right",
         )
+        display_status = tk.StringVar(value=status_var.get())
+        task_status_label.configure(textvariable=display_status)
+        def render_status(*_args, source=status_var, target=display_status, label=task_status_label):
+            value = source.get()
+            state = value.split(" ·")[0].lower()
+            symbol = {"queued": "○", "running": "▶", "successful": "✓", "failed": "!", "skipped": "–", "indeterminate": "?"}.get(state, "○")
+            if "findings" in value:
+                state, symbol = "attention", "!"
+            bg, surface, fg, muted, accent = ui_visuals.PALETTES[style.theme_use()]
+            color = accent if state in ("running", "successful") else muted
+            if state in ("failed", "indeterminate", "attention"):
+                color = "#805100" if style.theme_use() == "flatly" else "#f1c16e"
+            label.configure(foreground=color)
+            target.set(f"{symbol} {value}")
+        status_var.trace_add("write", render_status)
+        render_status()
+        ui.setdefault("status_renderers", []).append(render_status)
         task_status_label.grid(
             row=0, column=2, rowspan=2, sticky="e", padx=(12, 4)
         )
@@ -1120,6 +1295,7 @@ def create_gui(root: ttkb.Window) -> None:
 
     action = ttk.Frame(overview, padding=(16, 12), style="Surface.TFrame")
     action.grid(row=4, column=0, sticky="ew", pady=(0, 0))
+    ui["action_frame"] = action
     action.columnconfigure(0, weight=1)
     status_var = tk.StringVar(
         value="Simulation ready" if TEST_MODE else "Ready for maintenance"
@@ -1198,6 +1374,10 @@ def create_gui(root: ttkb.Window) -> None:
     )
     run_btn.grid(row=1, column=1, rowspan=5, sticky="e")
     ui["run_button"] = run_btn
+    stop_button = ttk.Button(action, text="Stop after current task", state="disabled",
+                             command=lambda: stop_after_current(ui), bootstyle="secondary-link", padding=(0,4))
+    stop_button.grid(row=6, column=1, sticky="e")
+    ui["stop_button"] = stop_button
     update_selection_summary()
 
     def resize_overview_text(event: tk.Event) -> None:
@@ -1226,7 +1406,7 @@ def create_gui(root: ttkb.Window) -> None:
     log_text.insert("end", "The goblin is standing by. Command output and results will appear here.\n")
     log_text.configure(state="disabled", takefocus=True)
     log_text.bind("<Control-a>", lambda _event: (log_text.tag_add("sel", "1.0", "end-1c"), "break")[-1])
-    ui["log"] = UIThreadLogger(ui["events"], log_text)
+    ui["log"] = UIThreadLogger(ui["events"], log_text, preview, ui)
     ttk.Button(
         log_header,
         text="Export Report",
@@ -1310,6 +1490,24 @@ def create_gui(root: ttkb.Window) -> None:
         bootstyle="secondary-outline",
     ).grid(row=0, column=1, sticky="e")
 
+    companion_var = tk.BooleanVar(value=SETTINGS.get("companion", True))
+    motion_var = tk.BooleanVar(value=ui["motion"])
+    def update_preferences(persist=True):
+        ui["motion"] = motion_var.get() and not reduced_motion()
+        if ui["motion"] and ui.get("session_active") and str(activity.cget("mode")) == "indeterminate":
+            start_activity(ui)
+        elif not ui["motion"]:
+            activity.stop()
+        companion_label.grid() if companion_var.get() else companion_label.grid_remove()
+        if persist and not TEST_MODE:
+            SETTINGS.update(companion=companion_var.get(), activity_motion=motion_var.get())
+            save_json("settings.json", SETTINGS)
+    ttk.Checkbutton(appearance, text="Show goblin status", variable=companion_var, command=update_preferences, bootstyle="success").grid(row=2,column=0,sticky="w",pady=(12,0))
+    ttk.Checkbutton(appearance, text="Animate activity indicator", variable=motion_var, command=update_preferences, bootstyle="success").grid(row=3,column=0,sticky="w",pady=(6,0))
+    update_preferences(persist=False)
+    ui["motion_var"] = motion_var
+    ui["update_preferences"] = update_preferences
+
     def refresh_visuals():
         for panel in (appearance, startup, extras):
             for widget in panel.winfo_children():
@@ -1324,6 +1522,15 @@ def create_gui(root: ttkb.Window) -> None:
             image = ui_visuals.icon(name, accent, size=18, master=root)
             images[name] = image
             nb.tab(index, image=image, compound="left")
+        for chart in ui["sparklines"].values():
+            chart.configure(background=style.colors.inputbg)
+            chart.stroke = accent
+            chart.muted = ui_visuals.PALETTES[style.theme_use()][3]
+            chart.redraw()
+        for render in ui.get("status_renderers", []):
+            render()
+        preview.configure(background=style.colors.inputbg, foreground=style.colors.fg,
+                          selectbackground=style.colors.selectbg, selectforeground=style.colors.selectfg)
         log_text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
                            insertbackground=style.colors.fg, selectbackground=style.colors.selectbg,
                            selectforeground=style.colors.selectfg)
@@ -1336,6 +1543,25 @@ def create_gui(root: ttkb.Window) -> None:
     root.bind("<Alt-2>", lambda _event: nb.select(1))
     root.bind("<Alt-3>", lambda _event: nb.select(2))
     nb.enable_traversal()
+    def teardown(event):
+        if event.widget != root:
+            return
+        ui["closed"] = True
+        for key in ("sample_job", "events_job", "timer_job"):
+            job = ui.pop(key, None)
+            if job:
+                root.after_cancel(job)
+        while True:
+            try:
+                ui["events"].get_nowait()
+            except queue.Empty:
+                break
+        for tip in ui["tooltips"]:
+            tip.unschedule()
+            tip.hide_tip()
+    root.bind("<Destroy>", teardown, add="+")
+    root.protocol("WM_DELETE_WINDOW", lambda: close_dashboard(ui))
+    set_session_phase(ui, "idle")
     update_system_info(ui)
     process_ui_events(ui)
 
@@ -1426,14 +1652,24 @@ def main() -> None:
     root = ttkb.Window(title=APP_NAME, themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
     set_window_icon(root)
     create_gui(root)
-    try:
-        root.mainloop()
-    except KeyboardInterrupt:
-        # Treat Ctrl+C like closing the window when run from a console.
+    while True:
         try:
-            root.destroy()
-        except tk.TclError:
-            pass
+            root.mainloop()
+            break
+        except KeyboardInterrupt:
+            ui = getattr(root, "maintenance_ui", None)
+            if isinstance(ui, dict):
+                close_dashboard(ui)
+                if ui.get("closed"):
+                    break
+                # Keep servicing worker output until the current operation ends.
+            else:
+                try:
+                    root.destroy()
+                except tk.TclError:
+                    pass
+                break
+
 
 
 if __name__ == "__main__":  # pragma: no cover
