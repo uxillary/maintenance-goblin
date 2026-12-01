@@ -15,20 +15,22 @@ The visual identity is approachable and slightly playful, but system operations,
 The application currently provides:
 
 - A workflow-led Overview with live CPU, memory and storage usage bars, a task plan with original semantic icons, bulk selection controls, and a pinned primary action
-- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3), and a persisted explicit theme selector
+- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3/4), and a persisted explicit theme selector
 - Six individually selectable maintenance tasks executed sequentially in a worker thread
 - Per-task queued, running, successful, failed, skipped, and indeterminate states
 - Current-task/session timers, genuine percentages where supported, determinate overall progress, an Overview log tail, and a safe stop-after-current control
 - CPU/memory Canvas sparklines with bounded in-memory histories; unavailable measurements leave gaps
 - Optional static goblin state text and configurable activity motion that respects the Windows animation preference
 - A Logs view with live command output and timestamped text-report export
+- A History view with separate maintenance/simulation records, search, outcome filters, recorded-session aggregates, details, text/CSV export and confirmed deletion
+- A dashboard link to the most recent recorded maintenance session
 - A Settings view with Slate, Charcoal and Daylight themes, launch-at-sign-in control, and the local achievement Gallery
 - Dashboard opens without elevation; SFC, DISM, CHKDSK, and optimization request administrator access on Run. Clear Temp and Disk Cleanup do not require application elevation.
 - Elevated GUI handoff preserves selected tasks and requires Run again; cancelled UAC starts no tasks. CLI/silent retain explicit maintenance invocation.
 - A safe `--test` mode that simulates tasks without elevation, maintenance changes, or achievement writes
 - Launch-at-sign-in opens the dashboard without maintenance; overlapping dashboard sessions are blocked
 - Source-oriented CLI and silent modes with task filters and optional log export
-- Local configuration, achievements, task logs, and reports under `%APPDATA%\MaintenanceGoblin`
+- Local configuration, achievements, task logs, session history, and reports under `%APPDATA%\MaintenanceGoblin`
 
 Tk widget updates from maintenance workers are routed through a queue and processed on the main UI thread.
 
@@ -99,7 +101,7 @@ Prefer built-in Windows functionality, explicit descriptions, and read-only diag
 
 ## Architecture
 
-The application is still centred on `src/maintenance_goblin.py`, supported by small modules for achievements, autostart, configuration, project serialization, and update checking. Refactor incrementally when it improves current work; do not perform a speculative rewrite.
+The application is still centred on `src/maintenance_goblin.py`, supported by small modules for achievements, autostart, configuration, project serialization, live feedback, session history/reporting, and update checking. Refactor incrementally when it improves current work; do not perform a speculative rewrite.
 
 Resources must work both from source and from PyInstaller’s temporary bundle directory. Do not assume the executable directory is writable.
 
@@ -112,13 +114,12 @@ Legacy screenshots (predate M02A; retained as historical assets, not current UI 
 - `docs/img/ui1.png` — Overview dashboard
 - `docs/img/ui2.png` — Logs view
 
-Do not refer to a History view, installer download, working automatic updates, code signing, or other planned behaviour as complete. Task outcomes interpret command output and exit codes; they do not independently verify repair.
+Do not refer to an installer download, working automatic updates, code signing, or other planned behaviour as complete. Task outcomes interpret command output and exit codes; they do not independently verify repair.
 
 ## Future work
 
 These are possible directions, not current features:
 
-- Maintenance history
 - Maintenance profiles or scheduling
 - System tray integration
 - Configurable target drives
@@ -155,3 +156,17 @@ Queued/running/successful/failed/skipped/indeterminate task states have text and
 Stop after current task never kills an operation: pending tasks are marked skipped when the current task returns. Closing during a run requests that same safe stop and defers closing until the current operation finishes. Sampling, event polling, session timers and tooltip callbacks are cancelled on window destruction; worker threads never update Tk directly. A long-running Windows tool may therefore delay closing. Explicit process termination by Windows is outside this guarantee.
 
 M02B tests cover time/count bounds and missing data, diagnostics with findings, phase changes, safe stopping, console retention, timer cleanup, and simulated execution. Targeted desktop inspection verified live sparklines and simulated completion without real maintenance. Windows 10/11, assistive-technology, multi-monitor DPI, live UAC and successful production-signing acceptance remain outstanding.
+
+## M03A maintenance history and reporting
+
+Version 1 JSON session checkpoints live under `%APPDATA%\MaintenanceGoblin\history\maintenance` and `history\simulation`. Each session has a stable UUID, UTC timestamps, selected tasks, outcomes/findings, task and session durations, exit codes and measured cleanup statistics. GUI, CLI and silent runs share the recorder. Same-account elevated sessions use the same per-user store; a UAC switch to a different Windows account uses that account's own history. No privileged arbitrary-path handoff is introduced.
+
+Records are checkpointed before/after each task, with streamed output checkpoints at most every five seconds. Writes use a same-directory temporary file, flush/fsync and atomic replacement, with a previous-valid `.bak` copy. A process lock and thread lock protect readers, writers, retention and deletion. Corrupt primary records recover from valid backups; unreadable records are quarantined and surfaced in the view. Unsupported future schema versions are preserved unchanged. Records use UUID filenames, so repeated checkpoints replace one session instead of duplicating it.
+
+On reading history, a running record whose owning process has ended becomes interrupted. A task without a recorded result becomes indeterminate; pending tasks become skipped. Unknown exit codes/end times/durations stay unavailable. A Windows tool may have continued after the app ended; history does not infer its eventual result. Safe stop-after-current sessions are partially completed. A successful command with diagnostic findings still requires attention.
+
+Retention keeps the latest 100 finished sessions per store, with active records exempt; up to 100 orphaned corruption recovery copies are retained separately. Each task retains up to 32,768 characters per stdout/stderr stream, preserving the beginning and end and marking truncation. Output since the last checkpoint can be lost during a crash. Retained history is local plaintext, contains no telemetry, and is not tamper-proof. Exported files are not removed by history deletion or retention.
+
+History (Alt+4) lists newest sessions first with local dates, states, durations and task counts. Search, outcome filtering and aggregates use valid records in the currently selected store. Details explain uncertainty/failure and highlight attention findings. Text export contains the selected report and retained logs; CSV exports the filtered sessions with one row per selected task and protects text cells from spreadsheet formula interpretation. Deleting one record or clearing a store requires confirmation; active sessions cannot be deleted. Simulation records never contribute to maintenance aggregates or the dashboard's last-maintenance summary.
+
+M03A verification covers atomic-write failures, corrupted records, interrupted/partial sessions, periodic output checkpoints, duplicate prevention, retention, concurrent store instances, simulation isolation, filtering, aggregates, exports, deletion confirmation and all themes at compact size. A targeted simulated desktop check inspected the History details view. Windows 10/11 accessibility, multi-monitor DPI, live same-account UAC handoff and successful production-signing acceptance remain outstanding. No real maintenance or release was performed.

@@ -15,6 +15,7 @@ The Overview keeps your selected maintenance plan and primary action together, w
 - Windows Disk Cleanup (`cleanmgr`)
 - Drive-aware Windows optimization (`defrag <system drive> /O`)
 - Dedicated Logs view with text-report export
+- Local maintenance History with search, session reports, CSV export and separate simulation records
 - Slate, Charcoal and Daylight themes with a saved explicit selector, optional launch at sign-in, and local achievements
 - Safe simulation mode for development and demonstrations
 
@@ -40,7 +41,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe .\src\maintenance_goblin.py --test
 ```
 
-`--test` simulates every task without elevation or system changes. Omit it only when you intend to run the real Windows maintenance commands.
+`--test` simulates every task without elevation or Windows maintenance changes. It records sessions only in the separate simulation history. Omit it only when you intend to run the real Windows maintenance commands.
 
 Task results distinguish successful, failed, skipped, and indeterminate outcomes. Logs include command output, errors, and exit codes. An indeterminate result means the tool's output did not confirm what happened; inspect the log before assuming a repair succeeded. Disk Cleanup does not report whether cleanup finished, so its result is indeterminate after the tool exits. Achievements count only successful tasks.
 
@@ -93,3 +94,13 @@ Overview includes a compact live activity console with a Full logs link. Task sy
 Stop after current task lets the current Windows operation finish normally and skips pending tasks. Closing during maintenance requests the same safe stop, so a long operation may delay closing. No Windows repair operation is forcibly terminated by this control.
 
 Settings can hide the static goblin status and disable activity-indicator motion. Windows' client-area animation preference is also respected. These preferences are saved only in normal mode. Metric histories stay in memory and sampling stops on close.
+
+## Maintenance history
+
+History (Alt+4) records GUI, CLI and silent sessions locally, newest first. Choose Maintenance or Simulation, search task names/messages or dates, and filter outcomes. Select a session to inspect results, findings, durations, exit codes, measured cleanup statistics and retained output. The dashboard links to the latest genuine maintenance report. Statistics describe recorded activity and do not score PC health.
+
+History uses versioned, atomic JSON checkpoints under `%APPDATA%\MaintenanceGoblin\history`. It retains 100 finished sessions per store, previous valid checkpoints, and bounded corruption recovery copies. Same-account elevated and normal launches share history; switching Windows accounts during UAC uses the other account's store. Interrupted sessions are recovered when history is read again. Unknown final results and timings remain unavailable; Windows tools might continue after an app crash.
+
+Text reports export one session with retained logs. CSV exports the current filtered history, one row per selected task. Logs in history are limited to 32,768 characters per stream per task, with marked omissions; periodic live checkpoints occur every five seconds when output arrives. Records are local plaintext and may contain file paths from Windows tool output. Nothing is uploaded. Simulation data is stored separately and excluded from genuine maintenance statistics.
+
+Delete session and Clear history require confirmation and cannot remove active sessions. They also remove associated recovery copies, but leave previously exported reports untouched. History read/write failures are reported without claiming maintenance failed or hiding successful task results. Existing Windows acceptance and production-signing requirements still apply.

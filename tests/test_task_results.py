@@ -65,6 +65,11 @@ class Control:
 
 class TaskResultTests(unittest.TestCase):
     def setUp(self) -> None:
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        history_root = patch.object(app.maintenance_history,'ROOT',Path(temporary.name))
+        history_root.start()
+        self.addCleanup(history_root.stop)
         self.log = LogWidget()
         self.ui = {"log": self.log}
 

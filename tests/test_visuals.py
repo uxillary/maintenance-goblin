@@ -3,6 +3,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
@@ -11,6 +12,13 @@ import ui_visuals
 
 
 class VisualTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        history_root = patch.object(app.maintenance_history,'ROOT',Path(temporary.name))
+        history_root.start()
+        self.addCleanup(history_root.stop)
+
     def test_theme_persistence_and_simulation_isolation(self):
         with patch.object(app, 'TEST_MODE', False), patch.object(app, 'save_json') as save, \
              patch.dict(app.SETTINGS, {}, clear=True):
@@ -42,7 +50,7 @@ class VisualTests(unittest.TestCase):
                         button = ui['run_button']
                         self.assertLessEqual(button.winfo_rooty()+button.winfo_height(), root.winfo_rooty()+root.winfo_height())
                         self.assertLessEqual(button.winfo_rootx()+button.winfo_width(), root.winfo_rootx()+root.winfo_width())
-                        self.assertEqual(len(ui['images']), 9)
+                        self.assertEqual(len(ui['images']), 10)
                 ui['select_tasks'](False)
                 self.assertFalse(any(v.get() for v in ui['task_vars'].values()))
                 self.assertIn('0 tasks selected', ui['summary_var'].get())

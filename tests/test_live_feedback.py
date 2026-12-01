@@ -5,6 +5,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -14,6 +15,13 @@ from live_feedback import MetricHistory, session_state
 
 
 class FeedbackTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        history_root = patch.object(app.maintenance_history,'ROOT',Path(temporary.name))
+        history_root.start()
+        self.addCleanup(history_root.stop)
+
     def test_history_is_bounded_in_time_and_count_and_keeps_gaps(self):
         history = MetricHistory()
         for timestamp in range(200):

@@ -39,6 +39,8 @@ import autostart
 import updater
 import ui_visuals
 import live_feedback
+import maintenance_history
+from history_view import HistoryView
 from ttkbootstrap.tooltip import ToolTip
 
 ui_visuals.install_palettes()
@@ -117,6 +119,7 @@ class TaskResult:
     stdout: str = ""
     stderr: str = ""
     attention: bool = False
+    cleanup: Optional[dict] = None
 
 
 def is_admin() -> bool:
@@ -324,7 +327,8 @@ def clear_temp(log_widget: tk.Text) -> TaskResult:
         return TaskResult("skipped", f"Cleanup refused: {exc}")
     message = f"Deleted {deleted} files; skipped {skipped} entries; removed {removed} bytes (file sizes)."
     log_message(log_widget, message)
-    return TaskResult("indeterminate" if skipped else "successful", message)
+    return TaskResult("indeterminate" if skipped else "successful", message, cleanup={
+        "deleted_files": deleted, "skipped_entries": skipped, "removed_bytes": removed})
 
 
 TASKS: list[Task] = [
@@ -452,6 +456,9 @@ def stream_command(task: Task, log_widget, ui) -> tuple[int, str, str]:
             finished += 1
             continue
         captured[name].append(value)
+        recorder = ui.get("session_recorder")
+        if recorder:
+            recorder.observe_output(name, value)
         if value.strip():
             log_message(log_widget, ("[stderr] " if name == "stderr" else "") + value.strip())
         # Only SFC and DISM have a single scan/restore percentage we can display.
@@ -511,6 +518,36 @@ def run_task(task: Task, ui: Dict[str, tk.Widget]) -> TaskResult:
     return outcome
 
 
+def start_history(tasks, ui):
+    try:
+        store = ui.get("history_store") or maintenance_history.HistoryStore(TEST_MODE)
+        return maintenance_history.SessionRecorder(store, [task.label for task in tasks],
+            warning=lambda message: log_message(ui["log"], message))
+    except (OSError, ValueError) as exc:
+        log_message(ui["log"], f"History unavailable: {exc}")
+        return None
+
+
+def run_recorded_tasks(tasks, ui):
+    """CLI/silent sessions share the same checkpoints as dashboard sessions."""
+    recorder = start_history(tasks, ui)
+    ui["session_recorder"] = recorder
+    interrupted = True
+    try:
+        for task in tasks:
+            if recorder:
+                recorder.begin_task(task.label)
+            started = time.monotonic()
+            result = run_task(task, ui)
+            if recorder:
+                recorder.complete_task(task.label, result, time.monotonic()-started)
+        interrupted = False
+    finally:
+        if recorder:
+            recorder.finish(interrupted=interrupted)
+        ui.pop("session_recorder", None)
+
+
 def run_tasks_silent() -> None:
     """Run all tasks sequentially without launching the GUI."""
 
@@ -525,8 +562,7 @@ def run_tasks_silent() -> None:
             pass
 
     ui: Dict[str, tk.Widget] = {"log": DummyWidget()}
-    for task in TASKS:
-        run_task(task, ui)
+    run_recorded_tasks(TASKS, ui)
 
 
 class CLILogger:
@@ -556,8 +592,7 @@ def run_tasks_cli(tasks: list[Task], export_log: Optional[str] = None) -> None:
     """Run ``tasks`` in a simple command-line interface."""
 
     ui: Dict[str, tk.Widget] = {"log": CLILogger(export_log)}
-    for task in tasks:
-        run_task(task, ui)
+    run_recorded_tasks(tasks, ui)
 
 
 # ---------------------------------------------------------------------------
@@ -908,7 +943,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
     except OSError:
         before = None
 
-    def worker() -> None:
+    def execute_worker(recorder) -> None:
         started = session_started
         counts = {"successful": 0, "failed": 0, "skipped": 0, "indeterminate": 0}
         results = []
@@ -921,10 +956,14 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                 for pending in remaining:
                     result = TaskResult("skipped", "Stopped before this task started.")
                     results.append(result)
+                    if recorder:
+                        recorder.complete_task(pending.label, result, None)
                     log_message(ui["log"], f"{pending.label}: skipped. {result.message}")
                     post_ui(ui, lambda pending=pending: ui["task_status_vars"][pending.label].set("Skipped · stop requested"))
                 break
             task_started = time.monotonic()
+            if recorder:
+                recorder.begin_task(task.label)
             post_ui(
                 ui,
                 lambda task=task, task_started=task_started: (
@@ -945,6 +984,8 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
             results.append(outcome)
             counts[outcome.status] += 1
             task_elapsed = time.monotonic() - task_started
+            if recorder:
+                recorder.complete_task(task.label, outcome, task_elapsed)
             progress_summary = f"{index}/{len(selected)} finished · {counts['successful']} successful · {counts['failed']} failed · {counts['indeterminate']} indeterminate · {counts['skipped']} skipped"
             post_ui(
                 ui,
@@ -966,6 +1007,8 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
         else:
             log_message(ui["log"], "[Simulation] No space changes made." if TEST_MODE else "Free space change unavailable.")
         elapsed = time.monotonic() - started
+        if recorder:
+            recorder.finish(stopped=stopped)
         phase = live_feedback.session_state(results, stopped)
         findings = [result.message for result in results if live_feedback.attention_required(result)]
         final_message = ("Simulation finished" if TEST_MODE else "Maintenance finished")
@@ -994,9 +1037,41 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     f"{counts['successful']} successful, {counts['failed']} failed, {counts['indeterminate']} indeterminate, {counts['skipped']} skipped · {format_duration(elapsed)}"
                 ),
                 ui["run_button"].configure(state="normal"),
+                ui["refresh_history"]() if "refresh_history" in ui else None,
                 close_dashboard(ui) if ui.get("close_requested") else None,
             ),
         )
+
+    def worker():
+        recorder = None
+        try:
+            recorder = start_history(selected, ui)
+            ui["session_recorder"] = recorder
+            execute_worker(recorder)
+        except Exception as exc:
+            if recorder and recorder.record["status"] == "running":
+                recorder.finish(interrupted=True)
+            message = f"Session interrupted: {exc}. Review recorded results before another run."
+            log_message(ui["log"], message)
+            def failed(message=message):
+                ui["session_active"] = False
+                ui["current_task"] = None
+                ui["current_task_started"] = None
+                ui["activity"].stop()
+                ui["activity_section"].grid_remove()
+                set_session_phase(ui, "attention")
+                ui["status_var"].set(message)
+                ui["run_button"].configure(state="normal")
+                if recorder:
+                    for task in recorder.record["tasks"]:
+                        ui["task_status_vars"][task["label"]].set(task["status"].capitalize())
+                if "refresh_history" in ui:
+                    ui["refresh_history"]()
+                if ui.get("close_requested"):
+                    close_dashboard(ui)
+            post_ui(ui, failed)
+        finally:
+            ui.pop("session_recorder", None)
 
     try:
         threading.Thread(target=worker, daemon=True).start()
@@ -1129,7 +1204,10 @@ def create_gui(root: ttkb.Window) -> None:
     plan_header.grid(row=2, column=0, sticky="ew")
     plan_header.columnconfigure(0, weight=1)
     ttk.Label(plan_header, text="Your maintenance plan", font=("Segoe UI", 15, "bold")).grid(row=0, column=0, sticky="w")
-    ttk.Label(plan_header, text="Choose what to run. Windows does the heavy lifting.", style="Caption.TLabel").grid(row=1, column=0, sticky="w")
+    last_session_var = tk.StringVar(value="No recorded maintenance yet.")
+    ttk.Label(plan_header, textvariable=last_session_var, style="Caption.TLabel", wraplength=430).grid(row=1,column=0,sticky="w")
+    last_report = ttk.Button(plan_header, text="Last report →", state="disabled", bootstyle="secondary-link", padding=0)
+    last_report.grid(row=1,column=1,columnspan=2,sticky="e")
     maintenance = ttk.Frame(overview)
     maintenance.grid(row=3, column=0, sticky="nsew")
     maintenance.columnconfigure(0, weight=1)
@@ -1287,8 +1365,8 @@ def create_gui(root: ttkb.Window) -> None:
         for variable in task_vars.values():
             variable.set(selected)
         update_selection_summary()
-    ttk.Button(plan_header, text="Select all", command=lambda: select_tasks(True), bootstyle="secondary-link").grid(row=0, column=1, rowspan=2, padx=(8,0))
-    ttk.Button(plan_header, text="Deselect all", command=lambda: select_tasks(False), bootstyle="secondary-link").grid(row=0, column=2, rowspan=2)
+    ttk.Button(plan_header, text="Select all", command=lambda: select_tasks(True), bootstyle="secondary-link").grid(row=0, column=1, padx=(8,0))
+    ttk.Button(plan_header, text="Deselect all", command=lambda: select_tasks(False), bootstyle="secondary-link").grid(row=0, column=2)
     ui["select_tasks"] = select_tasks
     ui["task_vars"] = task_vars
     ui["task_status_vars"] = task_status_vars
@@ -1508,6 +1586,31 @@ def create_gui(root: ttkb.Window) -> None:
     ui["motion_var"] = motion_var
     ui["update_preferences"] = update_preferences
 
+    history_view = HistoryView(nb, root, simulation=TEST_MODE)
+    ui["history_view"] = history_view
+    ui["history_store"] = history_view.store(TEST_MODE)
+    def refresh_last_session():
+        try:
+            records = [record for record in history_view.store(False).list() if record["status"] != "running"]
+            if records:
+                latest = records[0]
+                from history_view import date_label
+                last_session_var.set(f"Last maintenance: {date_label(latest)} · {latest['status'].replace('_', ' ')} · {maintenance_history.outcome(latest)}")
+                last_report.configure(state="normal",command=lambda: history_view.open_record(latest["id"]))
+            else:
+                last_session_var.set("No recorded maintenance yet. Choose tasks when needed.")
+                last_report.configure(state="disabled")
+        except (OSError,ValueError):
+            last_session_var.set("Maintenance history unavailable. See History for details.")
+            last_report.configure(state="disabled")
+    history_view.on_change = refresh_last_session
+    def refresh_history():
+        history_view.refresh()
+        refresh_last_session()
+    ui["refresh_history"] = refresh_history
+    ui["last_session_var"] = last_session_var
+    refresh_last_session()
+
     def refresh_visuals():
         for panel in (appearance, startup, extras):
             for widget in panel.winfo_children():
@@ -1518,7 +1621,7 @@ def create_gui(root: ttkb.Window) -> None:
             image = ui_visuals.icon(name, accent, size=round(24 * root.winfo_fpixels("1i") / 96), master=root)
             images[name] = image
             label.configure(image=image)
-        for index, name in enumerate(("overview", "logs", "settings")):
+        for index, name in enumerate(("overview", "logs", "settings", "history")):
             image = ui_visuals.icon(name, accent, size=18, master=root)
             images[name] = image
             nb.tab(index, image=image, compound="left")
@@ -1529,6 +1632,7 @@ def create_gui(root: ttkb.Window) -> None:
             chart.redraw()
         for render in ui.get("status_renderers", []):
             render()
+        history_view.refresh_theme(style)
         preview.configure(background=style.colors.inputbg, foreground=style.colors.fg,
                           selectbackground=style.colors.selectbg, selectforeground=style.colors.selectfg)
         log_text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
@@ -1542,6 +1646,7 @@ def create_gui(root: ttkb.Window) -> None:
     root.bind("<Alt-1>", lambda _event: nb.select(0))
     root.bind("<Alt-2>", lambda _event: nb.select(1))
     root.bind("<Alt-3>", lambda _event: nb.select(2))
+    root.bind("<Alt-4>", lambda _event: nb.select(3))
     nb.enable_traversal()
     def teardown(event):
         if event.widget != root:

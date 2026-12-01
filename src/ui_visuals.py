@@ -49,6 +49,9 @@ def icon(name, color, size=24, master=None):
     elif name == "logs":
         box((4,2,20,22))
         for y in (7,12,17): line([(8,y),(16,y)])
+    elif name == "history":
+        draw.ellipse((8,8,88,88), outline=color, width=6)
+        line([(12,6),(12,12),(17,15)])
     elif name == "settings":
         for y,x in ((5,8),(12,16),(19,10)):
             line([(2,y),(22,y)]); box((x-2,y-2,x+2,y+2))
