@@ -1,6 +1,6 @@
 [project]
 name = "maintenance-goblin"
-version = "0.2.0"
+version = "0.3.0"
 description = "A transparent Windows maintenance dashboard for built-in system tools."
 readme = "README.md"
 requires-python = ">=3.9"

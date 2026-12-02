@@ -52,6 +52,10 @@ def icon(name, color, size=24, master=None):
     elif name == "history":
         draw.ellipse((8,8,88,88), outline=color, width=6)
         line([(12,6),(12,12),(17,15)])
+    elif name == "diagnostics":
+        box((2,3,22,19))
+        line([(4,12),(8,12),(10,7),(13,16),(16,10),(20,10)])
+        line([(8,23),(16,23)]); line([(12,19),(12,23)])
     elif name == "settings":
         for y,x in ((5,8),(12,16),(19,10)):
             line([(2,y),(22,y)]); box((x-2,y-2,x+2,y+2))

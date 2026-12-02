@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0] - 2026-12-02
+### Added
+- M04A Diagnostics view (Alt+5) with manually refreshed, read-only System, Hardware, Storage and Windows findings, collection timestamps and local text-report export.
+- Windows version/edition/build/architecture, uptime, installed hardware, fixed-drive capacities, provider-reported disk characteristics/status, restart indicators, security information and recorded Windows Update timestamps.
+- Explicit unavailable, unknown and attention-required states with sources and contextual explanations; bounded background queries require no elevation.
+
+### Fixed
+- Alt+number navigation now uses explicit Tk key bindings for all five views.
+
 ## [0.2.0] - 2026-08-23
 ### Added
 - Responsive maintenance dashboard with CPU, memory, and storage cards.

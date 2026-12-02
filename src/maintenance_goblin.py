@@ -41,6 +41,7 @@ import ui_visuals
 import live_feedback
 import maintenance_history
 from history_view import HistoryView
+from diagnostics_view import DiagnosticsView
 from ttkbootstrap.tooltip import ToolTip
 
 ui_visuals.install_palettes()
@@ -62,7 +63,7 @@ if sys.stderr is None:  # pragma: no cover - relies on PyInstaller behaviour
 
 
 # Semantic version of the application
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 APP_NAME = "Maintenance Goblin"
 BASE_DIR = getattr(sys, "_MEIPASS", os.path.abspath(os.path.dirname(__file__)))
@@ -1589,6 +1590,8 @@ def create_gui(root: ttkb.Window) -> None:
     history_view = HistoryView(nb, root, simulation=TEST_MODE)
     ui["history_view"] = history_view
     ui["history_store"] = history_view.store(TEST_MODE)
+    diagnostics_view = DiagnosticsView(nb, root, lambda callback: post_ui(ui, callback))
+    ui["diagnostics_view"] = diagnostics_view
     def refresh_last_session():
         try:
             records = [record for record in history_view.store(False).list() if record["status"] != "running"]
@@ -1621,7 +1624,7 @@ def create_gui(root: ttkb.Window) -> None:
             image = ui_visuals.icon(name, accent, size=round(24 * root.winfo_fpixels("1i") / 96), master=root)
             images[name] = image
             label.configure(image=image)
-        for index, name in enumerate(("overview", "logs", "settings", "history")):
+        for index, name in enumerate(("overview", "logs", "settings", "history", "diagnostics")):
             image = ui_visuals.icon(name, accent, size=18, master=root)
             images[name] = image
             nb.tab(index, image=image, compound="left")
@@ -1633,6 +1636,7 @@ def create_gui(root: ttkb.Window) -> None:
         for render in ui.get("status_renderers", []):
             render()
         history_view.refresh_theme(style)
+        diagnostics_view.refresh_theme(style)
         preview.configure(background=style.colors.inputbg, foreground=style.colors.fg,
                           selectbackground=style.colors.selectbg, selectforeground=style.colors.selectfg)
         log_text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
@@ -1643,15 +1647,17 @@ def create_gui(root: ttkb.Window) -> None:
     configure_readability_styles(style)
     refresh_visuals()
     ui["log_text"] = log_text
-    root.bind("<Alt-1>", lambda _event: nb.select(0))
-    root.bind("<Alt-2>", lambda _event: nb.select(1))
-    root.bind("<Alt-3>", lambda _event: nb.select(2))
-    root.bind("<Alt-4>", lambda _event: nb.select(3))
+    root.bind("<Alt-Key-1>", lambda _event: nb.select(0))
+    root.bind("<Alt-Key-2>", lambda _event: nb.select(1))
+    root.bind("<Alt-Key-3>", lambda _event: nb.select(2))
+    root.bind("<Alt-Key-4>", lambda _event: nb.select(3))
+    root.bind("<Alt-Key-5>", lambda _event: nb.select(4))
     nb.enable_traversal()
     def teardown(event):
         if event.widget != root:
             return
         ui["closed"] = True
+        diagnostics_view.close()
         for key in ("sample_job", "events_job", "timer_job"):
             job = ui.pop(key, None)
             if job:

@@ -4,7 +4,7 @@
 
 Maintenance Goblin is a lightweight Windows 10/11 desktop maintenance utility written in Python. It provides a friendly dashboard around legitimate Windows tools while favouring safety, transparency, and conservative defaults over “PC optimizer” claims.
 
-- Current version: `0.2.0`
+- Current version: `0.3.0`
 - Entry point: `src/maintenance_goblin.py`
 - Release artifact: `MaintenanceGoblin.exe`
 
@@ -15,7 +15,7 @@ The visual identity is approachable and slightly playful, but system operations,
 The application currently provides:
 
 - A workflow-led Overview with live CPU, memory and storage usage bars, a task plan with original semantic icons, bulk selection controls, and a pinned primary action
-- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3/4), and a persisted explicit theme selector
+- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3/4/5), and a persisted explicit theme selector
 - Six individually selectable maintenance tasks executed sequentially in a worker thread
 - Per-task queued, running, successful, failed, skipped, and indeterminate states
 - Current-task/session timers, genuine percentages where supported, determinate overall progress, an Overview log tail, and a safe stop-after-current control
@@ -24,6 +24,7 @@ The application currently provides:
 - A Logs view with live command output and timestamped text-report export
 - A History view with separate maintenance/simulation records, search, outcome filters, recorded-session aggregates, details, text/CSV export and confirmed deletion
 - A dashboard link to the most recent recorded maintenance session
+- A dedicated read-only Diagnostics snapshot with System, Hardware, Storage and Windows groups, manual refresh, sources/explanations, collection timestamps and local report export
 - A Settings view with Slate, Charcoal and Daylight themes, launch-at-sign-in control, and the local achievement Gallery
 - Dashboard opens without elevation; SFC, DISM, CHKDSK, and optimization request administrator access on Run. Clear Temp and Disk Cleanup do not require application elevation.
 - Elevated GUI handoff preserves selected tasks and requires Run again; cancelled UAC starts no tasks. CLI/silent retain explicit maintenance invocation.
@@ -103,6 +104,8 @@ Prefer built-in Windows functionality, explicit descriptions, and read-only diag
 
 The application is still centred on `src/maintenance_goblin.py`, supported by small modules for achievements, autostart, configuration, project serialization, live feedback, session history/reporting, and update checking. Refactor incrementally when it improves current work; do not perform a speculative rewrite.
 
+`src/diagnostics.py` separates bounded Windows query transport, pure finding normalization and text export. `src/diagnostics_view.py` uses the existing event queue for worker completion; no Tk calls run on its worker.
+
 Resources must work both from source and from PyInstaller’s temporary bundle directory. Do not assume the executable directory is writable.
 
 ## Documentation and branding
@@ -170,3 +173,17 @@ Retention keeps the latest 100 finished sessions per store, with active records 
 History (Alt+4) lists newest sessions first with local dates, states, durations and task counts. Search, outcome filtering and aggregates use valid records in the currently selected store. Details explain uncertainty/failure and highlight attention findings. Text export contains the selected report and retained logs; CSV exports the filtered sessions with one row per selected task and protects text cells from spreadsheet formula interpretation. Deleting one record or clearing a store requires confirmation; active sessions cannot be deleted. Simulation records never contribute to maintenance aggregates or the dashboard's last-maintenance summary.
 
 M03A verification covers atomic-write failures, corrupted records, interrupted/partial sessions, periodic output checkpoints, duplicate prevention, retention, concurrent store instances, simulation isolation, filtering, aggregates, exports, deletion confirmation and all themes at compact size. A targeted simulated desktop check inspected the History details view. Windows 10/11 accessibility, multi-monitor DPI, live same-account UAC handoff and successful production-signing acceptance remain outstanding. No real maintenance or release was performed.
+
+## M04A system & storage diagnostics
+
+Diagnostics (Alt+5) collects once on first opening and on explicit Refresh. No expensive diagnostic polling runs. Each of eleven fixed PowerShell queries has an eight-second process timeout, CIM operations also request a three-second timeout, and at most three queries run concurrently off the Tk thread. The UI shows collection/loading and last-collected time, disables overlapping refresh/export, and drops callbacks on close. No elevation, maintenance commands, recursive filesystem scans, update searches or external diagnostic services are introduced. All five Alt+number shortcuts use explicit key bindings (Tk otherwise interprets digit-only bindings as mouse buttons).
+
+System reports Win32_OperatingSystem edition, version/build, architecture and uptime, plus available CurrentVersion feature version/build revision. Hardware uses Win32_Processor, Win32_PhysicalMemory module capacities and Win32_VideoController inventory. Storage uses Win32_LogicalDisk fixed drives with drive letters, including available label/filesystem/capacity. Less than 10% free has a contextual capacity warning; invalid/missing sizes remain unavailable. Folder-only mounted volumes, network and removable drives are outside this inventory. MSFT_PhysicalDisk independently reports media/bus (including NVMe), health and operational codes; no association to drive letters is guessed. A Windows-reported Healthy result is attributed and explicitly does not substitute for unavailable SMART/wear/self-test data.
+
+Windows reads the component-servicing RebootPending and Windows Update RebootRequired keys, plus Session Manager pending-file-rename values, with partial permission failures preserved. It reports Defender mode and protection flags, signature timestamps, registered antivirus names (no undocumented productState interpretation), configured Windows Firewall profiles and IAutomaticUpdatesResults' recorded successful search/install timestamps. Indicators can be incomplete/stale, passive Defender is not treated as evidence of absent third-party protection, and configured firewall profiles may be inactive. Update timestamps are not a compliance verdict and installation timestamps may include partial failures.
+
+Findings have Reported, Attention required, Unknown and Unavailable states with symbols, sources and explanations. A successful query never establishes overall health. Findings do not recommend/select tasks, write maintenance history or award achievements. Snapshots remain in memory; explicit local text export includes all groups, timestamps, source limits and unavailable reasons. Reports can identify volume labels/hardware and are not uploaded. Simulation retains real diagnostic data.
+
+Verification includes mocked Windows collection, missing data, timeouts, multiple drives/adapters, permission failures, abnormal/unknown disk states, partial restart indicators, local export and failed writes; real Tk tests cover lazy off-thread collection, loading/manual refresh, no polling, group filtering, all themes at 1040×850 and 760×660, keyboard navigation, export and close-during-collection. A standard-user live read-only provider smoke check returned all sources; sandbox-restricted collection correctly surfaced unavailable providers. Targeted desktop inspection verified the snapshot interface. No real maintenance, release or production build was performed.
+
+Outstanding Windows acceptance from M01–M03 remains required: Windows 10/11 and assistive-technology acceptance, multi-monitor/100–200% DPI, live UAC including same-account elevated history continuity, and successful production signing. Provider coverage across physical hardware, controllers, third-party antivirus products and managed Windows policies remains manual acceptance; mocks and this machine's snapshot do not establish universal coverage. Next work is this Windows acceptance, with subsequent feature milestones requiring explicit scope.

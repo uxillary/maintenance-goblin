@@ -16,6 +16,7 @@ The Overview keeps your selected maintenance plan and primary action together, w
 - Drive-aware Windows optimization (`defrag <system drive> /O`)
 - Dedicated Logs view with text-report export
 - Local maintenance History with search, session reports, CSV export and separate simulation records
+- Read-only System & Storage Diagnostics with manual refresh, Windows-reported findings and local report export
 - Slate, Charcoal and Daylight themes with a saved explicit selector, optional launch at sign-in, and local achievements
 - Safe simulation mode for development and demonstrations
 
@@ -83,7 +84,7 @@ Update notifications link to official GitHub Releases for manual downloads. Noth
 
 Use Select all / Deselect all or individual task checkboxes to build a plan, then Run selected tasks. The action area stays below the scrolling plan at compact window sizes. Usage bars show genuine CPU, memory and used storage percentages; they are not health scores. Actual SFC/DISM progress is used when available; other operations retain elapsed time and indeterminate activity.
 
-Use Alt+1/2/3 or Ctrl+Tab to navigate Overview, Logs and Settings. Tab reaches selection and action controls. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export Report writes a local text report. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
+Use Alt+1/2/3/4/5 or Ctrl+Tab to navigate Overview, Logs, Settings, History and Diagnostics. Tab reaches selection and action controls. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export Report writes a local text report. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
 
 ## Live feedback and safe stopping
 
@@ -104,3 +105,18 @@ History uses versioned, atomic JSON checkpoints under `%APPDATA%\MaintenanceGobl
 Text reports export one session with retained logs. CSV exports the current filtered history, one row per selected task. Logs in history are limited to 32,768 characters per stream per task, with marked omissions; periodic live checkpoints occur every five seconds when output arrives. Records are local plaintext and may contain file paths from Windows tool output. Nothing is uploaded. Simulation data is stored separately and excluded from genuine maintenance statistics.
 
 Delete session and Clear history require confirmation and cannot remove active sessions. They also remove associated recovery copies, but leave previously exported reports untouched. History read/write failures are reported without claiming maintenance failed or hiding successful task results. Existing Windows acceptance and production-signing requirements still apply.
+
+## System & storage diagnostics
+
+Diagnostics (Alt+5) collects a snapshot on first opening. Refresh explicitly collects another; returning to the view does not poll. System, Hardware, Storage and Windows groups list findings with text/symbol states. Select a row to read the full value, source and explanation. The collection time is displayed; an older snapshot may no longer describe the current state. Export report saves all groups to a chosen local text file, including unavailable results and their reasons.
+
+- System: Windows edition, kernel and feature versions, build/revision, architecture and time since the kernel last booted. Fast Startup can preserve that session.
+- Hardware: Windows-reported processors, installed memory module capacity and graphics adapters/drivers.
+- Storage: local fixed drives with drive letters, labels, filesystems and used/free/total GiB. Less than 10% free is a capacity warning, not a disk-failure verdict. Locked/inaccessible capacity remains unavailable. Physical disks are listed separately with reported HDD/SSD media, bus type (including NVMe), health and operational status; volume-to-disk mapping is not inferred. Network/removable drives and volumes mounted only in folders are outside this inventory.
+- Windows: component-servicing, Windows Update and pending-file-rename restart indicators; Defender mode/protection/signature timestamps; registered antivirus names; configured Windows Firewall profiles; and Automatic Updates' last successful search/installation timestamps. No update search, download, installation or repair starts. Installation timestamps can coexist with partial failures and do not establish update compliance.
+
+Reported means Windows supplied a value, not that the PC passed a health test. Unknown means available data does not establish the status. Unavailable includes missing providers, permissions and timeouts; opening Diagnostics never asks for administrator access. Attention required identifies a specific condition and explains its limits. Restart indicators may be stale or incomplete; antivirus registration alone does not prove active protection. Disabled Defender may be expected with another antivirus, and a firewall profile may not be the current network profile. Review Windows Security for authoritative protection details.
+
+Physical-disk health is attributed to the Windows storage provider. SMART attributes, wear and self-test results are unavailable here; missing SMART data never implies a healthy disk. Controller, virtual disk and provider limitations can hide media or status. No entire-drive scans or recursive file enumeration run. Diagnostic findings do not select maintenance tasks, award achievements or enter maintenance history.
+
+Queries use built-in Windows PowerShell/CIM, read-only registry access and the Windows Update results API. Up to three queries run off the UI thread, each with an eight-second process timeout (eleven queries; about 32 seconds of query time in the worst case, plus process overhead). There is no recurring diagnostic polling or external diagnostic service. Closing drops UI callbacks; in-flight bounded queries may finish during shutdown. Simulation still shows real diagnostic information. Snapshots stay in memory until refreshed/closed; exports are local plaintext and can include identifying volume labels and hardware names. Review before sharing.
