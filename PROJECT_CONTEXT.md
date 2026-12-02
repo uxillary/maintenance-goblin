@@ -15,7 +15,7 @@ The visual identity is approachable and slightly playful, but system operations,
 The application currently provides:
 
 - A workflow-led Overview with live CPU, memory and storage usage bars, a task plan with original semantic icons, bulk selection controls, and a pinned primary action
-- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3/4/5), and a persisted explicit theme selector
+- Shared slate/charcoal/daylight visual styles, keyboard tab navigation (Alt+1/2/3/4/5/6), and a persisted explicit theme selector
 - Six individually selectable maintenance tasks executed sequentially in a worker thread
 - Per-task queued, running, successful, failed, skipped, and indeterminate states
 - Current-task/session timers, genuine percentages where supported, determinate overall progress, an Overview log tail, and a safe stop-after-current control
@@ -25,9 +25,12 @@ The application currently provides:
 - A History view with separate maintenance/simulation records, search, outcome filters, recorded-session aggregates, details, text/CSV export and confirmed deletion
 - A dashboard link to the most recent recorded maintenance session
 - A dedicated read-only Diagnostics snapshot with System, Hardware, Storage and Windows groups, manual refresh, sources/explanations, collection timestamps and local report export
+- Overview profiles (Quick Check, Windows Repair, Storage Maintenance, Full Maintenance, Custom) and validated locally saved custom task selections
+- A Windows Toolbox with nine native utilities/settings targets, contextual guidance, explicit launches and a restart warning for Memory Diagnostic; Diagnostics links select related Toolbox guidance
 - A Settings view with Slate, Charcoal and Daylight themes, launch-at-sign-in control, and the local achievement Gallery
 - Dashboard opens without elevation; SFC, DISM, CHKDSK, and optimization request administrator access on Run. Clear Temp and Disk Cleanup do not require application elevation.
 - Elevated GUI handoff preserves selected tasks and requires Run again; cancelled UAC starts no tasks. CLI/silent retain explicit maintenance invocation.
+- Real GUI maintenance confirms the selected plan before elevation/execution; profile selection never starts it, and Quick Check collects diagnostics only
 - A safe `--test` mode that simulates tasks without elevation, maintenance changes, or achievement writes
 - Launch-at-sign-in opens the dashboard without maintenance; overlapping dashboard sessions are blocked
 - Source-oriented CLI and silent modes with task filters and optional log export
@@ -106,6 +109,8 @@ The application is still centred on `src/maintenance_goblin.py`, supported by sm
 
 `src/diagnostics.py` separates bounded Windows query transport, pure finding normalization and text export. `src/diagnostics_view.py` uses the existing event queue for worker completion; no Tk calls run on its worker.
 
+`src/maintenance_profiles.py` validates built-in/saved task selections and performs atomic local persistence; `src/profiles_view.py` integrates plan controls. `src/windows_toolbox.py` defines fixed native launch targets and results; `src/toolbox_view.py` provides guidance and off-thread launch requests through the existing UI queue.
+
 Resources must work both from source and from PyInstaller’s temporary bundle directory. Do not assume the executable directory is writable.
 
 ## Documentation and branding
@@ -123,7 +128,7 @@ Do not refer to an installer download, working automatic updates, code signing, 
 
 These are possible directions, not current features:
 
-- Maintenance profiles or scheduling
+- Maintenance scheduling (not implemented)
 - System tray integration
 - Configurable target drives
 - Code-signed releases
@@ -186,4 +191,24 @@ Findings have Reported, Attention required, Unknown and Unavailable states with 
 
 Verification includes mocked Windows collection, missing data, timeouts, multiple drives/adapters, permission failures, abnormal/unknown disk states, partial restart indicators, local export and failed writes; real Tk tests cover lazy off-thread collection, loading/manual refresh, no polling, group filtering, all themes at 1040×850 and 760×660, keyboard navigation, export and close-during-collection. A standard-user live read-only provider smoke check returned all sources; sandbox-restricted collection correctly surfaced unavailable providers. Targeted desktop inspection verified the snapshot interface. No real maintenance, release or production build was performed.
 
-Outstanding Windows acceptance from M01–M03 remains required: Windows 10/11 and assistive-technology acceptance, multi-monitor/100–200% DPI, live UAC including same-account elevated history continuity, and successful production signing. Provider coverage across physical hardware, controllers, third-party antivirus products and managed Windows policies remains manual acceptance; mocks and this machine's snapshot do not establish universal coverage. Next work is this Windows acceptance, with subsequent feature milestones requiring explicit scope.
+Outstanding Windows acceptance from M01–M03 remains required: Windows 10/11 and assistive-technology acceptance, multi-monitor/100–200% DPI, live UAC including same-account elevated history continuity, and successful production signing. Provider coverage across physical hardware, controllers, third-party antivirus products and managed Windows policies remains manual acceptance; mocks and this machine's snapshot do not establish universal coverage. These requirements are retained for M05 after the explicitly scoped M04B feature work.
+
+## M04B maintenance profiles & Windows toolbox
+
+This is the final planned feature milestone before M05 release acceptance. Version stays 0.3.0 across source, packaging metadata and changelog. No scheduling, new maintenance commands, dependencies, telemetry, release publication or tags are introduced.
+
+Overview's existing scrolling plan now includes a profile selector, concise purpose/access/duration guidance, Profile details and Save custom controls. The primary action remains pinned outside the scroller. Full Maintenance preserves the existing all-six-task default; an elevated selected-task handoff opens as Custom with its selected tasks intact. Choosing any profile only changes selections. Manual checkbox/bulk changes switch to Custom, and choosing Custom keeps the current selection. Profile controls lock during maintenance and return to readonly selection afterward.
+
+Quick Check clears maintenance selections and changes the primary action to Collect Quick Check. Only that explicit action refreshes existing Diagnostics; selecting the profile itself starts nothing. The Quick Check branch precedes maintenance confirmation, elevation, history and execution, and records no maintenance session. Editing its task checkboxes changes to Custom. Windows Repair selects DISM then SFC. Storage Maintenance selects read-only CHKDSK, Clear Temp, Disk Cleanup and Windows media-aware optimization. Full Maintenance selects all existing tasks. Repairs/cleanup keep their established effects, target-drive resolution, ordering, output interpretation and safe-stop behavior.
+
+Real GUI maintenance presents a default-No plan confirmation with the current operations in execution order, access requirement, duration and modification guidance before the existing UAC/execution flow. Cancellation starts nothing. An accepted elevated handoff still requires Run again; no profile data or arbitrary path is passed to the elevated instance. CLI/silent explicit invocation and same-account history storage are unchanged. Simulation skips real-maintenance confirmation and uses existing simulated execution/history.
+
+Custom profiles are local version-1 JSON under `%APPDATA%\MaintenanceGoblin\config\profiles.json`. Only known, unique task names are accepted and reordered to the established task order. Names are 1–48 characters, profile count is capped at 20 and input reads at 64 KiB. Saving a selection requires at least one maintenance task; Quick Check already exists as a built-in. Same-name replacement requires confirmation. Same-directory temporary writes flush/fsync then replace atomically; failed writes retain the previous file. Corrupt, future, oversized or permission-denied files are left unchanged and surfaced in the plan; built-ins remain available and saving cannot overwrite unreadable data. Simulation can read profiles but blocks saves. No commands, arguments, executable paths or automatic execution settings are stored.
+
+Toolbox (Alt+6) is a single semantic-icon list plus guidance and an explicit Open action. It opens Reliability Monitor (`perfmon.exe /rel`), Event Viewer (`mmc.exe eventvwr.msc`), Task Manager (`Taskmgr.exe`), Disk Management (`mmc.exe diskmgmt.msc`), Resource Monitor (`perfmon.exe /res`), Windows Update (`ms-settings:windowsupdate`), Storage Settings (`ms-settings:storagesense`), System Information (`msinfo32.exe`) and Windows Memory Diagnostic (`mdsched.exe`). Executables/snap-ins resolve to Windows System32 rather than PATH. ShellExecuteW uses only the normal open verb, preserving native manifest/security prompts; it never requests runas or operates within tools. Requests run off Tk's main thread. Missing tools/handlers, launch rejection and access failures have explicit messages; an accepted request never implies diagnostic completion or health.
+
+Memory Diagnostic explains saving work, restart-now/next-restart options and interruption before a default-No confirmation. Windows retains the decision to run/schedule a test; the app only opens the native options. Simulation opens no external tools and does not display real restart confirmation. Diagnostics' related links select a relevant Toolbox row (including memory, updates and storage) for review, without launching it. Toolbox actions do not affect maintenance history or achievements.
+
+Focused mocked tests cover built-in selection, Quick Check boundaries, custom edits/persistence/replacement, corrupt/future/oversized data, permissions/atomic failures, maintenance confirmation/UAC cancellation, DISM-before-SFC simulated execution, fixed tool targets, missing utilities/URI handlers, launch failures, restart acknowledgement and simulation isolation. Real Tk checks exercise all profiles/themes at 1040×850 and 760×660, plan/control access, keyboard navigation, related guidance and local-only behavior. Targeted simulated desktop inspection checks compact Overview and Toolbox without real utility launches or maintenance.
+
+M05 must retain all outstanding acceptance/signing requirements: Windows 10/11 and assistive technologies; 100%, 150%, 200% and multi-monitor DPI; real native utility/URI launches, policy restrictions and native prompts; provider coverage; live same-account UAC handoff and elevated history continuity (including selected-profile tasks); source/frozen packaging; and configured production signing with timestamp/signer/checksum verification. No real restart, maintenance, native utility launch, production build, signing or release has been performed for M04B. Mocked launch checks do not replace this acceptance.

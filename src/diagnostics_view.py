@@ -54,8 +54,10 @@ class DiagnosticsView:
         self.text = details.text
         self.text.configure(state='disabled', padx=12, pady=8)
         self.text.bind('<Control-a>', self.select_all)
+        self.tool_button = ttk.Button(self.frame,text='Related Windows tool →',state='disabled',command=self.related_tool,bootstyle='secondary-link',padding=0)
+        self.tool_button.grid(row=6,column=0,sticky='w',pady=(4,0))
         self.footer = ttk.Label(self.frame, text='Findings describe this snapshot. Maintenance tasks remain a separate, explicit choice on Overview.\nData stays in memory until refreshed or closed; Export saves a local text report.', style='Caption.TLabel')
-        self.footer.grid(row=6, column=0, sticky='w', pady=(10,0))
+        self.footer.grid(row=7, column=0, sticky='w', pady=(10,0))
         self.frame.bind('<Configure>', self.resize)
         notebook.bind('<<NotebookTabChanged>>', self.on_selected, add='+')
         self.show_selected()
@@ -129,6 +131,20 @@ class DiagnosticsView:
         if f:
             self.text.tag_add(f.state, '2.0', '2.end')
         self.text.configure(state='disabled')
+        self.related_key = None
+        if f:
+            self.related_key = ('memory' if f.label == 'Installed memory' else
+                'updates' if 'update' in f.label.lower() else
+                'disks' if f.group == 'Storage' and ('status' in f.label.lower() or f.label.startswith('Physical disk')) else
+                'storage' if f.group == 'Storage' else 'events' if f.group == 'Windows' else 'system')
+        from windows_toolbox import BY_KEY
+        self.tool_button.configure(state='normal' if self.related_key else 'disabled',
+            text=f'Toolbox: {BY_KEY[self.related_key].name} →' if self.related_key else 'Related Windows tool →')
+
+    def related_tool(self):
+        callback = getattr(self,'open_toolbox',None)
+        if self.related_key and callback:
+            callback(self.related_key)  # Select guidance only; never launch here.
 
     def export(self):
         if self.snapshot is None or self.busy:

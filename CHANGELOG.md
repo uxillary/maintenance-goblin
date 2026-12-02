@@ -5,9 +5,15 @@
 - M04A Diagnostics view (Alt+5) with manually refreshed, read-only System, Hardware, Storage and Windows findings, collection timestamps and local text-report export.
 - Windows version/edition/build/architecture, uptime, installed hardware, fixed-drive capacities, provider-reported disk characteristics/status, restart indicators, security information and recorded Windows Update timestamps.
 - Explicit unavailable, unknown and attention-required states with sources and contextual explanations; bounded background queries require no elevation.
+- M04B maintenance profiles in Overview: Quick Check uses existing read-only diagnostics; Windows Repair, Storage Maintenance and Full Maintenance select existing operations; Custom selections can be saved locally with validation and atomic writes.
+- Toolbox (Alt+6) with nine native Windows utilities/settings pages, semantic icons, contextual guidance, restart confirmation for Memory Diagnostic, and related links from Diagnostics.
+
+### Changed
+- Real GUI maintenance reviews the selected plan before elevation/execution; profile selection never starts work. Simulation never saves profiles or opens external Toolbox utilities.
+- Profiles and task controls share the existing plan scroller to keep Run reachable at compact sizes. Version remains 0.3.0 for M05 acceptance.
 
 ### Fixed
-- Alt+number navigation now uses explicit Tk key bindings for all five views.
+- Alt+number navigation now uses explicit Tk key bindings for all views.
 
 ## [0.2.0] - 2026-08-23
 ### Added

@@ -59,6 +59,22 @@ def icon(name, color, size=24, master=None):
     elif name == "settings":
         for y,x in ((5,8),(12,16),(19,10)):
             line([(2,y),(22,y)]); box((x-2,y-2,x+2,y+2))
+    elif name == "toolbox":
+        box((2,7,22,22)); box((8,2,16,7))
+        line([(2,13),(22,13)]); line([(11,11),(13,11),(13,15),(11,15),(11,11)])
+    elif name == "tasks":
+        box((3,2,21,22)); line([(7,17),(7,12)]); line([(12,17),(12,7)]); line([(17,17),(17,10)])
+    elif name == "updates":
+        line([(4,10),(6,5),(12,3),(18,5),(21,10),(16,9)])
+        line([(20,14),(18,19),(12,21),(6,19),(3,14),(8,15)])
+    elif name == "info":
+        draw.ellipse((8,8,88,88),outline=color,width=6)
+        line([(12,10),(12,18)]); box((11,6,13,7))
+    elif name == "memory":
+        box((5,5,19,19)); box((9,9,15,15))
+        for p in (8,12,16):
+            line([(p,2),(p,5)]); line([(p,19),(p,22)])
+            line([(2,p),(5,p)]); line([(19,p),(22,p)])
     return ImageTk.PhotoImage(image.resize((size,size), Image.Resampling.LANCZOS), master=master)
 
 

@@ -50,7 +50,7 @@ class VisualTests(unittest.TestCase):
                         button = ui['run_button']
                         self.assertLessEqual(button.winfo_rooty()+button.winfo_height(), root.winfo_rooty()+root.winfo_height())
                         self.assertLessEqual(button.winfo_rootx()+button.winfo_width(), root.winfo_rootx()+root.winfo_width())
-                        self.assertEqual(len(ui['images']), 11)
+                        self.assertEqual(len(ui['images']), 12)
                 ui['select_tasks'](False)
                 self.assertFalse(any(v.get() for v in ui['task_vars'].values()))
                 self.assertIn('0 tasks selected', ui['summary_var'].get())

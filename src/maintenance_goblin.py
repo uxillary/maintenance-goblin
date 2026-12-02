@@ -42,6 +42,8 @@ import live_feedback
 import maintenance_history
 from history_view import HistoryView
 from diagnostics_view import DiagnosticsView
+from profiles_view import ProfileControls
+from toolbox_view import ToolboxView
 from ttkbootstrap.tooltip import ToolTip
 
 ui_visuals.install_palettes()
@@ -673,6 +675,8 @@ def set_session_phase(ui, phase):
         ui["companion_var"].set({"idle": "Goblin standing by", "working": "Goblin on duty", "finished": "Goblin finished · review results", "attention": "Goblin needs your attention", "stopped": "Goblin stopped after current task"}[phase])
         for control in ui["selection_controls"]:
             control.configure(state="disabled" if phase == "working" else "normal")
+        if "profile_controls" in ui:
+            ui["profile_controls"].set_running(phase == "working")
         if phase != "working":
             job = ui.pop("timer_job", None)
             if job:
@@ -882,9 +886,19 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
 
     if ui.get("session_active"):
         return
+    profiles = ui.get("profile_controls")
+    if profiles and profiles.quick:
+        ui["diagnostics_view"].refresh()
+        ui["notebook"].select(ui["diagnostics_view"].frame)
+        ui["status_var"].set("Quick Check collects read-only diagnostics. Review findings in Diagnostics; no maintenance started.")
+        return
     selected = [t for t in TASKS if ui["task_vars"][t.label].get()]
     if not selected:
         ui["status_var"].set("Select at least one maintenance task.")
+        return
+
+    if not TEST_MODE and "confirm_plan" in ui and not ui["confirm_plan"](selected):
+        ui["status_var"].set("Maintenance cancelled. No tasks started; selection preserved.")
         return
 
     if needs_elevation(selected):
@@ -1201,14 +1215,6 @@ def create_gui(root: ttkb.Window) -> None:
         row=1, column=0, sticky="w", pady=(10, 14)
     )
 
-    plan_header = ttk.Frame(overview, padding=(0, 6, 0, 10))
-    plan_header.grid(row=2, column=0, sticky="ew")
-    plan_header.columnconfigure(0, weight=1)
-    ttk.Label(plan_header, text="Your maintenance plan", font=("Segoe UI", 15, "bold")).grid(row=0, column=0, sticky="w")
-    last_session_var = tk.StringVar(value="No recorded maintenance yet.")
-    ttk.Label(plan_header, textvariable=last_session_var, style="Caption.TLabel", wraplength=430).grid(row=1,column=0,sticky="w")
-    last_report = ttk.Button(plan_header, text="Last report →", state="disabled", bootstyle="secondary-link", padding=0)
-    last_report.grid(row=1,column=1,columnspan=2,sticky="e")
     maintenance = ttk.Frame(overview)
     maintenance.grid(row=3, column=0, sticky="nsew")
     maintenance.columnconfigure(0, weight=1)
@@ -1237,6 +1243,15 @@ def create_gui(root: ttkb.Window) -> None:
     task_list.columnconfigure(0, weight=1)
     task_window = task_canvas.create_window((0, 0), window=task_list, anchor="nw")
 
+    plan_header = ttk.Frame(task_list, padding=(0, 6, 0, 10))
+    plan_header.grid(row=1, column=0, sticky="ew")
+    plan_header.columnconfigure(0, weight=1)
+    ttk.Label(plan_header, text="Your maintenance plan", font=("Segoe UI", 15, "bold")).grid(row=0, column=0, sticky="w")
+    last_session_var = tk.StringVar(value="No recorded maintenance yet.")
+    ttk.Label(plan_header, textvariable=last_session_var, style="Caption.TLabel", wraplength=430).grid(row=1,column=0,sticky="w")
+    last_report = ttk.Button(plan_header, text="Last report →", state="disabled", bootstyle="secondary-link", padding=0)
+    last_report.grid(row=1,column=1,columnspan=2,sticky="e")
+
     def resize_task_list(event: tk.Event) -> None:
         task_canvas.itemconfigure(task_window, width=event.width)
         task_canvas.after_idle(
@@ -1249,7 +1264,11 @@ def create_gui(root: ttkb.Window) -> None:
     def scroll_tasks(event: tk.Event) -> str:
         delta = getattr(event, "delta", 0)
         direction = -1 if delta > 0 else 1
-        task_canvas.yview_scroll(direction, "units")
+        steps = max(1, abs(delta) // 120)
+        # A canvas unit is only a few pixels in a compact viewport. Use a
+        # consistent distance so profiles and tasks remain practical to reach.
+        task_canvas.yview_moveto((task_canvas.canvasy(0) + direction * 48 * steps)
+                                / max(1, task_list.winfo_height()))
         return "break"
 
     ui["task_canvas"] = task_canvas
@@ -1284,8 +1303,10 @@ def create_gui(root: ttkb.Window) -> None:
             f"{len(selected)} tasks selected · Estimated total: "
             f"{estimate_total_duration(selected)}"
         )
+        if "profile_controls" in ui:
+            ui["profile_controls"].selection_changed()
 
-    for row, task in enumerate(TASKS):
+    for row, task in enumerate(TASKS, start=2):
         item = ttk.Frame(task_list, padding=(10, 9))
         item.grid(row=row, column=0, sticky="ew")
         item.columnconfigure(1, weight=1)
@@ -1371,6 +1392,7 @@ def create_gui(root: ttkb.Window) -> None:
     ui["select_tasks"] = select_tasks
     ui["task_vars"] = task_vars
     ui["task_status_vars"] = task_status_vars
+    ui["update_selection_summary"] = update_selection_summary
 
     action = ttk.Frame(overview, padding=(16, 12), style="Surface.TFrame")
     action.grid(row=4, column=0, sticky="ew", pady=(0, 0))
@@ -1592,6 +1614,26 @@ def create_gui(root: ttkb.Window) -> None:
     ui["history_store"] = history_view.store(TEST_MODE)
     diagnostics_view = DiagnosticsView(nb, root, lambda callback: post_ui(ui, callback))
     ui["diagnostics_view"] = diagnostics_view
+    toolbox_view = ToolboxView(nb, root, lambda callback: post_ui(ui, callback), simulation=TEST_MODE)
+    ui["toolbox_view"] = toolbox_view
+    diagnostics_view.open_toolbox = toolbox_view.open_tool
+    profiles = ProfileControls(task_list, ui, estimate_total_duration, ADMIN_TASKS,
+                               simulation=TEST_MODE, initial_selection=bool(INITIAL_SELECTION))
+    ui["profile_controls"] = profiles
+    ui["confirm_plan"] = profiles.confirm
+    def reveal_plan_control(widget):
+        top = widget.winfo_rooty() - task_list.winfo_rooty()
+        visible_top = task_canvas.canvasy(0)
+        if top < visible_top or top + widget.winfo_height() > visible_top + task_canvas.winfo_height():
+            task_canvas.yview_moveto(max(0, top-8) / max(1, task_list.winfo_height()))
+    header_widgets = [plan_header, profiles.frame]
+    while header_widgets:
+        widget = header_widgets.pop()
+        header_widgets.extend(widget.winfo_children())
+        widget.bind("<MouseWheel>", scroll_tasks)
+        widget.bind("<FocusIn>", lambda _event, widget=widget: reveal_plan_control(widget), add="+")
+    for variable in task_vars.values():
+        variable.trace_add("write", lambda *_args: update_selection_summary())
     def refresh_last_session():
         try:
             records = [record for record in history_view.store(False).list() if record["status"] != "running"]
@@ -1624,7 +1666,7 @@ def create_gui(root: ttkb.Window) -> None:
             image = ui_visuals.icon(name, accent, size=round(24 * root.winfo_fpixels("1i") / 96), master=root)
             images[name] = image
             label.configure(image=image)
-        for index, name in enumerate(("overview", "logs", "settings", "history", "diagnostics")):
+        for index, name in enumerate(("overview", "logs", "settings", "history", "diagnostics", "toolbox")):
             image = ui_visuals.icon(name, accent, size=18, master=root)
             images[name] = image
             nb.tab(index, image=image, compound="left")
@@ -1637,6 +1679,7 @@ def create_gui(root: ttkb.Window) -> None:
             render()
         history_view.refresh_theme(style)
         diagnostics_view.refresh_theme(style)
+        toolbox_view.refresh_theme(style)
         preview.configure(background=style.colors.inputbg, foreground=style.colors.fg,
                           selectbackground=style.colors.selectbg, selectforeground=style.colors.selectfg)
         log_text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
@@ -1652,12 +1695,14 @@ def create_gui(root: ttkb.Window) -> None:
     root.bind("<Alt-Key-3>", lambda _event: nb.select(2))
     root.bind("<Alt-Key-4>", lambda _event: nb.select(3))
     root.bind("<Alt-Key-5>", lambda _event: nb.select(4))
+    root.bind("<Alt-Key-6>", lambda _event: nb.select(5))
     nb.enable_traversal()
     def teardown(event):
         if event.widget != root:
             return
         ui["closed"] = True
         diagnostics_view.close()
+        toolbox_view.close()
         for key in ("sample_job", "events_job", "timer_job"):
             job = ui.pop(key, None)
             if job:

@@ -17,6 +17,8 @@ The Overview keeps your selected maintenance plan and primary action together, w
 - Dedicated Logs view with text-report export
 - Local maintenance History with search, session reports, CSV export and separate simulation records
 - Read-only System & Storage Diagnostics with manual refresh, Windows-reported findings and local report export
+- Quick Check, Windows Repair, Storage Maintenance, Full Maintenance and locally saved custom profiles
+- Windows Toolbox with guided access to nine built-in utilities and settings pages
 - Slate, Charcoal and Daylight themes with a saved explicit selector, optional launch at sign-in, and local achievements
 - Safe simulation mode for development and demonstrations
 
@@ -82,9 +84,9 @@ Update notifications link to official GitHub Releases for manual downloads. Noth
 
 ## Dashboard controls
 
-Use Select all / Deselect all or individual task checkboxes to build a plan, then Run selected tasks. The action area stays below the scrolling plan at compact window sizes. Usage bars show genuine CPU, memory and used storage percentages; they are not health scores. Actual SFC/DISM progress is used when available; other operations retain elapsed time and indeterminate activity.
+Choose a profile, or use Select all / Deselect all and individual task checkboxes to build a plan, then Run selected tasks. Real GUI maintenance asks you to confirm the selected operations before the existing elevation flow. The action area stays below the scrolling plan at compact window sizes; scroll the plan to reach profile controls and tasks. Usage bars show genuine CPU, memory and used storage percentages; they are not health scores. Actual SFC/DISM progress is used when available; other operations retain elapsed time and indeterminate activity.
 
-Use Alt+1/2/3/4/5 or Ctrl+Tab to navigate Overview, Logs, Settings, History and Diagnostics. Tab reaches selection and action controls. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export Report writes a local text report. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
+Use Alt+1/2/3/4/5/6 or Ctrl+Tab to navigate Overview, Logs, Settings, History, Diagnostics and Toolbox. Tab reaches selection and action controls; focusing a plan control scrolls it into view. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export Report writes a local text report. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
 
 ## Live feedback and safe stopping
 
@@ -120,3 +122,29 @@ Reported means Windows supplied a value, not that the PC passed a health test. U
 Physical-disk health is attributed to the Windows storage provider. SMART attributes, wear and self-test results are unavailable here; missing SMART data never implies a healthy disk. Controller, virtual disk and provider limitations can hide media or status. No entire-drive scans or recursive file enumeration run. Diagnostic findings do not select maintenance tasks, award achievements or enter maintenance history.
 
 Queries use built-in Windows PowerShell/CIM, read-only registry access and the Windows Update results API. Up to three queries run off the UI thread, each with an eight-second process timeout (eleven queries; about 32 seconds of query time in the worst case, plus process overhead). There is no recurring diagnostic polling or external diagnostic service. Closing drops UI callbacks; in-flight bounded queries may finish during shutdown. Simulation still shows real diagnostic information. Snapshots stay in memory until refreshed/closed; exports are local plaintext and can include identifying volume labels and hardware names. Review before sharing.
+
+## Maintenance profiles
+
+Profiles set a plan; choosing one never runs anything. The existing default remains all six tasks (Full Maintenance). Profile details explains the purpose, operations in execution order, elevation and approximate duration. The actual checkbox selection is reviewed again before real GUI maintenance starts. UAC cancellation preserves the selection; an elevated handoff still requires Run again. CLI/silent behavior is unchanged.
+
+| Profile | Selected operations | Access and approximate duration |
+| --- | --- | --- |
+| Quick Check | Existing read-only System, Hardware, Storage and Windows diagnostics | No elevation; usually under 35 seconds, with bounded provider timeouts |
+| Windows Repair | DISM Health Restore, then SFC Scan | Administrator access on Run; roughly 10–35 minutes |
+| Storage Maintenance | Read-only Check Disk, Clear Temp, Disk Cleanup, Drive Optimization | Administrator access on Run; duration varies, especially with Disk Cleanup and drive type |
+| Full Maintenance | All six existing tasks, with DISM before SFC | Administrator access on Run; roughly 15–40+ minutes |
+| Custom / Saved | Your checked existing tasks, always in the established order | Depends on selection; displayed in the profile details and plan summary |
+
+Collect Quick Check explicitly refreshes Diagnostics without executing repairs, cleanup or maintenance history recording. Editing task checkboxes or using Select all / Deselect all switches the plan to Custom, including after Quick Check. Selecting Custom keeps the current checkboxes. Repairs/cleanup remain potentially modifying operations; profile names do not change what the existing commands do. Duration guidance is approximate and Disk Cleanup may wait for choices in Windows.
+
+Save custom stores at least one selected maintenance task under a local name; replacing an existing name requires confirmation. Saved entries appear as `Saved: <name>`. `%APPDATA%\MaintenanceGoblin\config\profiles.json` uses versioned JSON and atomic replacement, with at most 20 profiles and 48 characters per name. Only known task names are accepted; commands, arguments and executable paths cannot be supplied by a profile. Corrupt, unsupported, oversized or inaccessible data is reported and left unchanged; built-in profiles remain usable. Saving is blocked until unreadable data is resolved. Simulation can read saved profiles but never writes them. Profiles do not schedule maintenance or change launch-at-sign-in behavior.
+
+## Windows toolbox
+
+Toolbox (Alt+6) lists Reliability Monitor, Event Viewer, Task Manager, Disk Management, Resource Monitor, Windows Update settings, Storage Settings, System Information and Windows Memory Diagnostic. Select a utility to read its purpose and guidance, then explicitly choose Open selected tool. Diagnostics offers related Toolbox links that select guidance without launching anything. Missing utilities, disabled URI handlers, access restrictions and launch errors are surfaced locally.
+
+The launcher uses fixed Windows System32 executables, MMC snap-ins, and `ms-settings:windowsupdate` / `ms-settings:storagesense` URIs. It uses the normal Windows open action, retains native security prompts, and performs no operations inside utilities. Opening requested means only that Windows accepted the launch request; it does not prove the utility completed a diagnostic or the PC is healthy. Utilities can expose modifying controls, and Windows retains its normal update activity when Settings opens.
+
+Memory Diagnostic requires a restart warning and confirmation before its Windows options open. Save work first; choosing to test in Windows may restart now or arrange a test for the next restart. Maintenance Goblin never makes that choice or schedules the test. Simulation displays what would open and launches no external utilities, including Memory Diagnostic. Toolbox actions do not enter maintenance history or award achievements.
+
+M04B is the final planned feature milestone. M05 remains Windows 10/11 release acceptance: accessibility, 100–200% and multi-monitor DPI, native utility/URI availability and UAC behavior, same-account elevated history continuity, packaging and production signature verification. Version remains 0.3.0; no release is implied by implementation or mocked tests.
