@@ -7,6 +7,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.widgets import ScrolledText
 
 import diagnostics
+from ui_accessibility import publish_name, readonly_text
 
 
 class DiagnosticsView:
@@ -28,6 +29,7 @@ class DiagnosticsView:
         self.group = tk.StringVar(value='All groups')
         groups = ttk.Combobox(controls, textvariable=self.group, values=['All groups', *diagnostics.GROUPS], width=14, state='readonly')
         groups.grid(row=0, column=0, sticky='w')
+        publish_name(groups, 'Filter diagnostic findings by group')
         groups.bind('<<ComboboxSelected>>', lambda _event: self.render())
         self.refresh_button = ttk.Button(controls, text='Refresh', command=self.refresh, bootstyle='secondary-outline')
         self.refresh_button.grid(row=0, column=2, padx=(8,8))
@@ -42,6 +44,7 @@ class DiagnosticsView:
             self.tree.heading(column, text=title)
             self.tree.column(column, width=width, minwidth=90, stretch=True)
         self.tree.grid(row=0, column=0, sticky='nsew')
+        publish_name(self.tree, 'Diagnostic findings')
         scroll = ttk.Scrollbar(listing, command=self.tree.yview)
         scroll.grid(row=0, column=1, sticky='ns')
         self.tree.configure(yscrollcommand=scroll.set)
@@ -54,6 +57,7 @@ class DiagnosticsView:
         self.text = details.text
         self.text.configure(state='disabled', padx=12, pady=8)
         self.text.bind('<Control-a>', self.select_all)
+        readonly_text(self.text, 'Selected diagnostic finding, explanation and source')
         self.tool_button = ttk.Button(self.frame,text='Related Windows tool →',state='disabled',command=self.related_tool,bootstyle='secondary-link',padding=0)
         self.tool_button.grid(row=6,column=0,sticky='w',pady=(4,0))
         self.footer = ttk.Label(self.frame, text='Findings describe this snapshot. Maintenance tasks remain a separate, explicit choice on Overview.\nData stays in memory until refreshed or closed; Export saves a local text report.', style='Caption.TLabel')

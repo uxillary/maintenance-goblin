@@ -6,6 +6,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.widgets import ScrolledText
 
 import maintenance_history as history
+from ui_accessibility import publish_name, readonly_text
 
 
 SYMBOLS = {'successful':'✓', 'failed':'!', 'attention':'!', 'skipped':'–', 'running':'▶', 'partial':'◐'}
@@ -45,15 +46,20 @@ class HistoryView:
         ttk.Label(header,textvariable=self.summary,style='Caption.TLabel',wraplength=660).grid(row=1,column=0,columnspan=3,sticky='w',pady=(4,10))
         mode = ttk.Combobox(header,textvariable=self.mode,values=['Maintenance','Simulation'],state='readonly',width=14)
         mode.grid(row=0,column=1,padx=(8,8))
+        publish_name(mode, 'History store: Maintenance or Simulation')
         mode.bind('<<ComboboxSelected>>',lambda _event:self.refresh())
         ttk.Button(header,text='Refresh',command=self.refresh,bootstyle='secondary-link').grid(row=0,column=2)
         filters = ttk.Frame(self.frame)
         filters.grid(row=1,column=0,sticky='ew',pady=(0,8))
         filters.columnconfigure(1,weight=1)
         ttk.Label(filters,text='Search',style='Caption.TLabel').grid(row=0,column=0,padx=(0,8))
-        ttk.Entry(filters,textvariable=self.query).grid(row=0,column=1,sticky='ew')
+        self.search = ttk.Entry(filters,textvariable=self.query)
+        self.search.grid(row=0,column=1,sticky='ew')
+        publish_name(self.search, 'Search maintenance history')
         ttk.Label(filters,text='Outcome',style='Caption.TLabel').grid(row=0,column=2,padx=(12,8))
-        ttk.Combobox(filters,textvariable=self.selection,values=['All','Successful','Needs attention','Failed','Interrupted','Partially completed'],state='readonly',width=20).grid(row=0,column=3)
+        outcomes = ttk.Combobox(filters,textvariable=self.selection,values=['All','Successful','Needs attention','Failed','Interrupted','Partially completed'],state='readonly',width=20)
+        outcomes.grid(row=0,column=3)
+        publish_name(outcomes, 'Filter history by outcome')
         listing = ttk.Frame(self.frame)
         listing.grid(row=2,column=0,sticky='nsew')
         listing.columnconfigure(0,weight=1)
@@ -63,6 +69,7 @@ class HistoryView:
             self.tree.heading(name,text=title)
             self.tree.column(name,width=width,minwidth=50,stretch=True)
         self.tree.grid(row=0,column=0,sticky='nsew')
+        publish_name(self.tree, 'Recorded maintenance sessions')
         scroll = ttk.Scrollbar(listing,command=self.tree.yview)
         scroll.grid(row=0,column=1,sticky='ns')
         self.tree.configure(yscrollcommand=scroll.set)
@@ -72,6 +79,7 @@ class HistoryView:
         details.grid(row=4,column=0,sticky='nsew')
         self.text = details.text
         self.text.configure(state='disabled',padx=12,pady=8)
+        readonly_text(self.text, 'Selected session report and retained output')
         footer = ttk.Frame(self.frame)
         footer.grid(row=5,column=0,sticky='ew',pady=(10,0))
         footer.columnconfigure(1,weight=1)

@@ -80,6 +80,8 @@ Local `build.bat` builds require no signing credentials. Production tag builds r
 
 The tag must match `v` plus the project version. Signing requires a PFX with exactly the expected signing certificate and a clean disposable runner; it refuses to import over an existing signer certificate. See the [M05A acceptance record](docs/M05A_ACCEPTANCE.md) for the unsigned candidate, verification results, release blockers and exact remaining owner checks. Production release acceptance is not complete.
 
+M05A.1 adds keyboard traversal and best-effort Windows control names; Tk 8.6 screen-reader roles/states remain unverified. Current local dependency auditing and Defender scans passed within the scope recorded there. One-file distribution and PFX-only signing remain unchanged; hardware/cloud signing and any packaging change require an approved integration. CI audits both runtime and build dependencies; the build requirements pin the audited pip tool.
+
 The workflow publishes only `MaintenanceGoblin.exe` and its SHA-256 checksum, not the NSIS installer. Verify the Digital Signatures tab in Windows file properties, or run `Get-AuthenticodeSignature .\MaintenanceGoblin.exe`. Publisher identity comes from the signing certificate; CompanyName is descriptive metadata. See [Microsoft Authenticode verification](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature).
 
 Update notifications link to official GitHub Releases for manual downloads. Nothing is downloaded or executed automatically; offline checks fail quietly. The manifest enables Windows 10/11 compatibility and PerMonitorV2 DPI awareness. Validate layout at 100%, 150%, and 200% and across monitors before a production release.

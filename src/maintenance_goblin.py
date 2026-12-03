@@ -38,6 +38,7 @@ import achievements
 import autostart
 import updater
 import ui_visuals
+import ui_accessibility
 import live_feedback
 import maintenance_history
 from history_view import HistoryView
@@ -1137,6 +1138,7 @@ def create_gui(root: ttkb.Window) -> None:
     """Build the responsive maintenance dashboard."""
 
     style = root.style
+    ui_accessibility.install_names(root)
     configure_readability_styles(style)
     root.geometry(f"1040x{min(850, root.winfo_screenheight()-100)}")
     root.minsize(760, 660)
@@ -1176,6 +1178,7 @@ def create_gui(root: ttkb.Window) -> None:
     ).grid(row=0, column=1, sticky="e")
 
     nb = ttk.Notebook(root, padding=(18, 0, 18, 18))
+    ui_accessibility.publish_name(nb, 'Application views: Overview, Logs, Settings, History, Diagnostics, Toolbox')
     nb.grid(row=1, column=0, sticky="nsew")
     ui["notebook"] = nb
     root.maintenance_ui = ui
@@ -1316,6 +1319,7 @@ def create_gui(root: ttkb.Window) -> None:
     ttk.Button(console_frame, text="Full logs →", command=lambda: nb.select(1), bootstyle="secondary-link", padding=0).grid(row=0,column=1,sticky="e")
     preview = tk.Text(console_frame, height=2, font=("Cascadia Mono", 9), wrap="word", borderwidth=0, padx=8, pady=4, state="disabled", takefocus=True)
     preview.grid(row=1, column=0, columnspan=2, sticky="ew")
+    ui_accessibility.readonly_text(preview, 'Recent maintenance activity')
     ui["preview"] = preview
     task_canvas.bind("<Configure>", resize_task_list)
     task_list.bind("<Configure>", refresh_task_scrollregion)
@@ -1359,6 +1363,7 @@ def create_gui(root: ttkb.Window) -> None:
             takefocus=True,
         )
         selector.grid(row=0, column=3, rowspan=2, padx=(18, 6))
+        ui_accessibility.publish_name(selector, f'Select {task.label}')
         task_icon = ttk.Label(item)
         task_icon.grid(row=0, column=0, rowspan=2, padx=(0,14))
         icon_labels.append((task_icon, ui_visuals.TASK_ICONS[task.label]))
@@ -1551,6 +1556,7 @@ def create_gui(root: ttkb.Window) -> None:
     log_text.configure(padx=16, pady=12)
     log_text.insert("end", "The goblin is standing by. Command output and results will appear here.\n")
     log_text.configure(state="disabled", takefocus=True)
+    ui_accessibility.readonly_text(log_text, 'Maintenance log output')
     log_text.bind("<Control-a>", lambda _event: (log_text.tag_add("sel", "1.0", "end-1c"), "break")[-1])
     ui["log"] = UIThreadLogger(ui["events"], log_text, preview, ui)
     ttk.Button(
@@ -1595,6 +1601,7 @@ def create_gui(root: ttkb.Window) -> None:
         name = next(name for name, title in THEME_NAMES.items() if title == theme_name_var.get())
         apply_theme(style, name, root)
     theme_selector.bind("<<ComboboxSelected>>", choose_theme)
+    ui_accessibility.publish_name(theme_selector, 'Application theme')
     ui["theme_selector"] = theme_selector
 
     autostart_var = tk.BooleanVar(
@@ -1624,12 +1631,14 @@ def create_gui(root: ttkb.Window) -> None:
         text="Open the dashboard when you sign in",
         font=("Segoe UI", 10, "bold"),
     ).grid(row=0, column=0, sticky="w")
-    ttk.Checkbutton(
+    startup_switch = ttk.Checkbutton(
         startup,
         variable=autostart_var,
         command=on_autostart,
         bootstyle="success-round-toggle",
-    ).grid(row=0, column=1, sticky="e")
+    )
+    startup_switch.grid(row=0, column=1, sticky="e")
+    ui_accessibility.publish_name(startup_switch, 'Open the dashboard when you sign in')
 
     extras = ttk.Frame(settings, padding=20, style="Surface.TFrame")
     extras.grid(row=4, column=0, sticky="ew")
@@ -1672,6 +1681,7 @@ def create_gui(root: ttkb.Window) -> None:
     diagnostics_view.open_toolbox = toolbox_view.open_tool
     profiles = ProfileControls(task_list, ui, estimate_total_duration, ADMIN_TASKS,
                                simulation=TEST_MODE, initial_selection=bool(INITIAL_SELECTION))
+    profiles.frame.lower(plan_header)  # Match keyboard traversal to the visible plan order.
     ui["profile_controls"] = profiles
     ui["confirm_plan"] = profiles.confirm
     def reveal_plan_control(widget):
@@ -1746,12 +1756,11 @@ def create_gui(root: ttkb.Window) -> None:
     configure_readability_styles(style)
     refresh_visuals()
     ui["log_text"] = log_text
-    root.bind("<Alt-Key-1>", lambda _event: nb.select(0))
-    root.bind("<Alt-Key-2>", lambda _event: nb.select(1))
-    root.bind("<Alt-Key-3>", lambda _event: nb.select(2))
-    root.bind("<Alt-Key-4>", lambda _event: nb.select(3))
-    root.bind("<Alt-Key-5>", lambda _event: nb.select(4))
-    root.bind("<Alt-Key-6>", lambda _event: nb.select(5))
+    def navigate(index):
+        nb.select(index)
+        nb.focus_set()  # Never leave keyboard focus in a now-hidden view.
+    for index in range(6):
+        root.bind(f'<Alt-Key-{index+1}>', lambda _event, index=index: navigate(index))
     nb.enable_traversal()
     def teardown(event):
         if event.widget != root:

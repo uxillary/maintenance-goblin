@@ -15,6 +15,7 @@
 - Profiles and task controls share the existing plan scroller to keep Run reachable at compact sizes. Version remains 0.3.0 for M05 acceptance.
 
 ### Fixed
+- M05A.1: improve read-only report keyboard traversal/copying, profile focus order and focus transfer between views; publish best-effort Windows control names without claiming screen-reader compatibility. Update/pin the vulnerable local pip build tool and audit runtime plus build dependencies in CI. Version remains 0.3.0; distribution/signing format and release gates are unchanged.
 - M05A release readiness: reject tags that differ from the project version and preflight signing imports to protect existing owner certificates. Collect destroyed Tk test interpreters on the main thread to prevent worker-GC suite crashes. Public release remains blocked on the documented Windows/security/signing acceptance gates.
 - Isolated unreadable/corrupt history records, bounded record reads/writes, recovered backup-only sessions after interrupted restoration, and preserved unsupported future formats during checkpoint writes.
 - Ordered history/retention by actual timestamps and removed recovery copies before primary records to prevent interrupted deletions from resurrecting sessions.

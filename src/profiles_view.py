@@ -4,6 +4,7 @@ from tkinter import messagebox, simpledialog
 import ttkbootstrap as ttk
 
 from maintenance_profiles import BUILTINS, ProfileStore
+from ui_accessibility import publish_name
 
 
 class ProfileControls:
@@ -21,6 +22,7 @@ class ProfileControls:
         ttk.Label(self.frame,text='Profile',style='Caption.TLabel').grid(row=0,column=0,padx=(0,8))
         self.selector = ttk.Combobox(self.frame,textvariable=self.mode,state='readonly',width=24)
         self.selector.grid(row=0,column=1,sticky='w')
+        publish_name(self.selector, 'Maintenance profile')
         self.selector.bind('<<ComboboxSelected>>',lambda _event:self.choose())
         self.details_button = ttk.Button(self.frame,text='Profile details',command=self.details,bootstyle='secondary-link')
         self.details_button.grid(row=0,column=2,padx=8)

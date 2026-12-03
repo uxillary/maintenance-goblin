@@ -6,6 +6,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.widgets import ScrolledText
 
 import ui_visuals
+from ui_accessibility import publish_name, readonly_text
 import windows_toolbox as toolbox
 
 
@@ -31,6 +32,7 @@ class ToolboxView:
         self.tree.column('#0',width=250,minwidth=220)
         self.tree.column('purpose',width=500,minwidth=100)
         self.tree.grid(row=0,column=0,sticky='nsew')
+        publish_name(self.tree, 'Windows utilities and settings')
         scroll = ttk.Scrollbar(listing,command=self.tree.yview)
         scroll.grid(row=0,column=1,sticky='ns')
         self.tree.configure(yscrollcommand=scroll.set)
@@ -41,6 +43,7 @@ class ToolboxView:
         details.grid(row=3,column=0,sticky='nsew',pady=(10,8))
         self.text = details.text
         self.text.configure(state='disabled',padx=12,pady=8)
+        readonly_text(self.text, 'Selected Windows utility guidance')
         self.message = tk.StringVar(value='Simulation: external utilities will not open.' if simulation else 'Windows controls its own security prompts. No actions inside utilities are automated.')
         status = ttk.Label(self.frame,textvariable=self.message,style='Caption.TLabel')
         status.grid(row=4,column=0,sticky='w',pady=(0,8))
