@@ -15,9 +15,14 @@ import psutil
 VERSION = 1
 RETENTION = 100
 LOG_LIMIT = 32768
+MAX_RECORD_BYTES = 16 * 1024 * 1024
 ROOT = Path(os.getenv('APPDATA', Path.home())) / 'MaintenanceGoblin' / 'history'
 _LOCK = threading.RLock()
 TASK_STATES = {'queued', 'running', 'successful', 'failed', 'skipped', 'indeterminate'}
+
+
+class FutureVersion(ValueError):
+    """Preserve data written by a newer application without attempting recovery."""
 
 
 def now():
@@ -45,23 +50,38 @@ def outcome(record):
         return 'attention'
     if record['status'] == 'running':
         return 'running'
+    if record['status'] == 'partially_completed':
+        return 'partial'
     return 'successful' if any(t['status'] == 'successful' for t in record['tasks']) else 'skipped'
 
 
-def validate(record):
-    if not isinstance(record, dict) or record.get('version') != VERSION:
-        raise ValueError('Unsupported or invalid history version')
-    uuid.UUID(record['id'])
-    if datetime.fromisoformat(record['started_at']).tzinfo is None:
+def timestamp(value):
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
         raise ValueError('Timestamp has no timezone')
-    if record.get('ended_at') is not None:
-        datetime.fromisoformat(record['ended_at'])
+    return parsed.astimezone(timezone.utc)
+
+
+def validate(record):
+    if not isinstance(record, dict) or type(record.get('version')) is not int or record['version'] != VERSION:
+        raise ValueError('Unsupported or invalid history version')
+    if str(uuid.UUID(record['id'])) != record['id']:
+        raise ValueError('Invalid session identity')
+    timestamp(record['started_at'])
+    for key in ('ended_at', 'checkpoint_at', 'recovered_at'):
+        if record.get(key) is not None:
+            timestamp(record[key])
     if record['status'] not in {'running', 'completed', 'partially_completed', 'interrupted'}:
         raise ValueError('Invalid session status')
     if not isinstance(record['simulation'], bool) or not isinstance(record['tasks'], list) or len(record['tasks']) > 32:
         raise ValueError('Invalid session tasks')
+    if not record['tasks'] or any(not isinstance(t, dict) for t in record['tasks']):
+        raise ValueError('Invalid session tasks')
     if not isinstance(record['selected_tasks'], list) or [t['label'] for t in record['tasks']] != record['selected_tasks']:
         raise ValueError('Invalid selection')
+    labels = record['selected_tasks']
+    if any(not isinstance(label, str) or not label or len(label) > 256 for label in labels) or len(set(labels)) != len(labels):
+        raise ValueError('Invalid or duplicate task labels')
     for task in record['tasks']:
         if task['status'] not in TASK_STATES or not isinstance(task['label'], str) or not isinstance(task.get('message', ''), str):
             raise ValueError('Invalid task result')
@@ -69,17 +89,24 @@ def validate(record):
             if not isinstance(task.get(key, ''), str):
                 raise ValueError('Invalid log')
         for value in (task.get('duration_seconds'), record.get('duration_seconds')):
-            if value is not None and (not isinstance(value, (int, float)) or not 0 <= value < 1e12):
+            if value is not None and (type(value) not in (int, float) or not 0 <= value < 1e12):
                 raise ValueError('Invalid duration')
+        for key in ('started_at', 'ended_at'):
+            if task.get(key) is not None:
+                timestamp(task[key])
+        if record['status'] != 'running' and task['status'] in {'queued', 'running'}:
+            raise ValueError('Finished session contains unfinished tasks')
         if not isinstance(task.get('attention', False), bool):
             raise ValueError('Invalid diagnostic flag')
-        if task.get('exit_code') is not None and not isinstance(task['exit_code'], int):
+        if task.get('exit_code') is not None and type(task['exit_code']) is not int:
             raise ValueError('Invalid exit code')
         stats = task.get('cleanup')
         if stats is not None and (not isinstance(stats, dict) or any(
-            not isinstance(stats.get(k), int) or stats[k] < 0 for k in ('deleted_files', 'skipped_entries', 'removed_bytes'))):
+            type(stats.get(k)) is not int or stats[k] < 0 for k in ('deleted_files', 'skipped_entries', 'removed_bytes'))):
             raise ValueError('Invalid cleanup statistics')
-    if not isinstance(record.get('owner_pid'), int) or not isinstance(record.get('owner_created'), (float, int)):
+    if (type(record.get('owner_pid')) is not int or not 0 < record['owner_pid'] <= 0xffffffff
+            or type(record.get('owner_created')) not in (float, int)
+            or not 0 <= record['owner_created'] < 1e12):
         raise ValueError('Invalid session owner')
     return record
 
@@ -97,6 +124,8 @@ class HistoryStore:
         self.simulation = simulation
         self.path = Path(root if root is not None else ROOT) / ('simulation' if simulation else 'maintenance')
         self.retention = retention
+        if type(retention) is not int or not 1 <= retention <= RETENTION:
+            raise ValueError(f'History retention must be between 1 and {RETENTION}.')
         self.warnings = []
 
     @contextmanager
@@ -140,6 +169,8 @@ class HistoryStore:
             with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.path, prefix='.checkpoint-', delete=False) as handle:
                 name = handle.name
                 json.dump(record, handle, ensure_ascii=False, allow_nan=False)
+                if handle.tell() > MAX_RECORD_BYTES:
+                    raise ValueError('History record exceeds the storage limit')
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(name, path)
@@ -147,29 +178,41 @@ class HistoryStore:
             if name and os.path.exists(name):
                 os.unlink(name)
 
+    def _load(self, path, identity):
+        with path.open('rb') as handle:
+            content = handle.read(MAX_RECORD_BYTES + 1)
+        if len(content) > MAX_RECORD_BYTES:
+            raise ValueError('History record exceeds the storage limit')
+        raw = json.loads(content.decode('utf-8'))
+        if isinstance(raw, dict) and raw.get('version') not in (None, VERSION):
+            raise FutureVersion('Unsupported history version; preserved unchanged.')
+        data = validate(raw)
+        if data['id'] != identity or data['simulation'] != self.simulation:
+            raise ValueError('History identity mismatch')
+        return data
+
     def _read(self, path):
         try:
-            with path.open(encoding='utf-8') as handle:
-                raw = json.load(handle)
-            if isinstance(raw, dict) and raw.get('version') not in (None, VERSION):
-                self.warnings.append(f'Unavailable record {path.stem}: unsupported history version; preserved unchanged.')
-                return None
-            data = validate(raw)
-            if data['id'] != path.stem or data['simulation'] != self.simulation:
-                raise ValueError('History identity mismatch')
-            return data
-        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            return self._load(path, path.stem)
+        except FutureVersion as exc:
+            self.warnings.append(f'Unavailable record {path.stem}: {exc}')
+            return None
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, FileNotFoundError) as exc:
             backup = path.with_suffix('.bak')
             try:
-                with backup.open(encoding='utf-8') as handle:
-                    data = validate(json.load(handle))
-                if data['id'] != path.stem or data['simulation'] != self.simulation:
-                    raise ValueError('Backup identity mismatch')
-            except (OSError, ValueError, KeyError, TypeError, AttributeError):
-                os.replace(path, path.with_suffix('.corrupt'))
+                data = self._load(backup, path.stem)
+            except FutureVersion as version_error:
+                self.warnings.append(f'Unavailable record {path.stem}: {version_error}')
+                return None
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
+                if path.exists():
+                    os.replace(path, path.with_suffix('.corrupt'))
+                elif backup.exists():
+                    os.replace(backup, path.with_suffix('.corrupt'))
                 self.warnings.append(f'Unavailable record {path.stem}: {exc}; preserved as a recovery copy.')
                 return None
-            os.replace(path, path.with_suffix('.corrupt'))
+            if path.exists():
+                os.replace(path, path.with_suffix('.corrupt'))
             self._atomic(path, data)
             self.warnings.append(f'Recovered record {path.stem} from its previous checkpoint.')
             return data
@@ -183,12 +226,20 @@ class HistoryStore:
             previous = self._read(path)
             if previous:
                 self._atomic(path.with_suffix('.bak'), previous)
+            elif path.exists():
+                raise ValueError('An unavailable history record cannot be overwritten.')
         self._atomic(path, record)
 
     def _records(self):
         records = []
-        for path in self.path.glob('*.json'):
-            record = self._read(path)
+        # A crash can leave only the backup after quarantining a damaged primary.
+        paths = set(self.path.glob('*.json')) | {p.with_suffix('.json') for p in self.path.glob('*.bak')}
+        for path in sorted(paths):
+            try:
+                record = self._read(path)
+            except OSError as exc:
+                self.warnings.append(f'Unavailable record {path.stem}: {exc}; left unchanged.')
+                continue
             if record is None:
                 continue
             if record['status'] == 'running' and not alive(record):
@@ -199,12 +250,15 @@ class HistoryStore:
                                     message='Application ended before a result was recorded. The Windows tool may have continued; its result is unknown.')
                     elif task['status'] == 'queued':
                         task.update(status='skipped', message='No recorded execution before interruption.')
-                self._write(record)
+                try:
+                    self._write(record)
+                except (OSError, ValueError) as exc:
+                    self.warnings.append(f'Interrupted record {path.stem} could not be checkpointed: {exc}')
             records.append(record)
         for path in self.path.glob('*.corrupt'):
             if not path.with_suffix('.json').exists() and not any(path.stem in warning for warning in self.warnings):
                 self.warnings.append(f'Unavailable record {path.stem}: recovery copy retained.')
-        return sorted(records, key=lambda r: r['started_at'], reverse=True)
+        return sorted(records, key=lambda r: timestamp(r['started_at']), reverse=True)
 
     def _retain(self, records):
         finished = [r for r in records if r['status'] != 'running']
@@ -219,10 +273,11 @@ class HistoryStore:
         return [r for r in records if r['id'] not in evicted]
 
     def list(self):
-        self.warnings = []
         if not self.path.exists():
+            self.warnings = []
             return []
         with self.locked():
+            self.warnings = []
             return self._retain(self._records())
 
     def save(self, record):
@@ -232,7 +287,8 @@ class HistoryStore:
 
     def _delete(self, identity):
         identity = str(uuid.UUID(identity))
-        for extension in ('.json', '.bak', '.corrupt'):
+        # Remove recovery copies first so a crash cannot resurrect a deleted primary.
+        for extension in ('.bak', '.corrupt', '.json'):
             (self.path / (identity + extension)).unlink(missing_ok=True)
 
     def delete(self, identity):
@@ -249,7 +305,7 @@ class HistoryStore:
             if any(r['status'] == 'running' for r in records):
                 raise ValueError('Finish active sessions before clearing history.')
             # Include unreadable records and their recovery copies, preserving the lock file.
-            for path in self.path.iterdir():
+            for path in sorted(self.path.iterdir(), key=lambda p: p.suffix == '.json'):
                 if path.suffix in {'.json', '.bak', '.corrupt'}:
                     path.unlink()
 
@@ -319,8 +375,8 @@ def filtered(records, query='', selection='All'):
         options = {'Successful': state == 'successful' and record['status'] == 'completed', 'Needs attention': needs_attention(record),
                    'Failed': state == 'failed', 'Interrupted': record['status'] == 'interrupted',
                    'Partially completed': record['status'] == 'partially_completed'}
-        return (selection == 'All' or options.get(selection, False)) and query.casefold() in (
-            record['started_at']+' '+record['status']+' '+' '.join(t['label']+' '+t.get('message','') for t in record['tasks'])).casefold()
+        return (selection == 'All' or options.get(selection, False)) and query.strip().casefold() in (
+            record['started_at']+' '+record['status'].replace('_', ' ')+' '+state+' '+' '.join(t['label']+' '+t.get('message','') for t in record['tasks'])).casefold()
     return [record for record in records if matches(record)]
 
 
@@ -337,11 +393,13 @@ def report(record):
              f"Session: {record['id']}", f"Started (UTC): {record['started_at']}",
              f"Ended (UTC): {record.get('ended_at') or 'Unknown — interrupted or still running'}",
              f"Last checkpoint (UTC): {record.get('checkpoint_at', 'Unavailable')}",
-             f"Status: {record['status']} · {outcome(record)}",
+             f"Status: {record['status'].replace('_', ' ')} · {outcome(record)}",
              f"Duration: {record['duration_seconds']:.1f} seconds" if record.get('duration_seconds') is not None else 'Duration: unavailable',
              'Successful execution is not an independent confirmation of system health.', '']
     for task in record['tasks']:
         lines.extend([f"{task['label']} — {task['status']}",
+                      f"Started (UTC): {task.get('started_at') or 'Unavailable — no recorded start'}",
+                      f"Ended (UTC): {task.get('ended_at') or 'Unavailable — no recorded finish'}",
                       (f"Duration: {task['duration_seconds']:.1f} seconds" if task.get('duration_seconds') is not None else 'Duration: unavailable') + f" · Exit code: {task.get('exit_code') if task.get('exit_code') is not None else 'Unavailable'}",
                       ('ATTENTION: ' if task.get('attention') or task['status'] in {'failed','indeterminate'} else '')+task.get('message','')])
         if task['status'] == 'failed':
@@ -360,17 +418,42 @@ def report(record):
     return '\n'.join(lines)
 
 
+@contextmanager
+def local_export(path, encoding='utf-8'):
+    """Replace an export only when its complete contents have reached disk."""
+    path = Path(path)
+    name = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding=encoding, newline='', dir=path.parent,
+                                         prefix='.goblin-export-', delete=False) as handle:
+            name = handle.name
+            yield handle
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(name, path)
+    finally:
+        if name and os.path.exists(name):
+            os.unlink(name)
+
+
+def export_text(record, path):
+    with local_export(path) as handle:
+        handle.write(report(record))
+
+
 def export_csv(records, path):
     # Prevent spreadsheet formula interpretation of recorded command text.
     def safe(value):
         return "'"+value if isinstance(value,str) and value.lstrip().startswith(('=','+','-','@')) else value
-    with open(path, 'w', encoding='utf-8-sig', newline='') as handle:
+    with local_export(path, encoding='utf-8-sig') as handle:
         writer = csv.writer(handle)
         writer.writerow(['session_id','simulation','started_utc','session_status','session_outcome','session_seconds',
-                         'task','task_outcome','task_seconds','exit_code','attention','message','deleted_files','skipped_entries','removed_bytes'])
+                         'task','task_outcome','task_seconds','exit_code','attention','message','deleted_files','skipped_entries','removed_bytes',
+                         'ended_utc','task_started_utc','task_ended_utc'])
         for r in records:
             for t in r['tasks']:
                 stats = t.get('cleanup') or {}
                 writer.writerow([safe(v) for v in [r['id'],r['simulation'],r['started_at'],r['status'],outcome(r),r.get('duration_seconds'),
                     t['label'],t['status'],t.get('duration_seconds'),t.get('exit_code'),t.get('attention'),t.get('message',''),
-                    stats.get('deleted_files'),stats.get('skipped_entries'),stats.get('removed_bytes')]])
+                    stats.get('deleted_files'),stats.get('skipped_entries'),stats.get('removed_bytes'),
+                    r.get('ended_at'),t.get('started_at'),t.get('ended_at')]])

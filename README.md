@@ -104,9 +104,13 @@ History (Alt+4) records GUI, CLI and silent sessions locally, newest first. Choo
 
 History uses versioned, atomic JSON checkpoints under `%APPDATA%\MaintenanceGoblin\history`. It retains 100 finished sessions per store, previous valid checkpoints, and bounded corruption recovery copies. Same-account elevated and normal launches share history; switching Windows accounts during UAC uses the other account's store. Interrupted sessions are recovered when history is read again. Unknown final results and timings remain unavailable; Windows tools might continue after an app crash.
 
+Unreadable or malformed individual records show a warning while readable sessions remain available. Reads are capped at 16 MiB per record; invalid timestamps, task selections and result types are rejected. Recovery can resume from a backup even if restoring the primary was interrupted. Unsupported future formats remain unchanged. Partial sessions have a distinct symbol and outcome, and session ordering uses actual timestamps across time zones.
+
 Text reports export one session with retained logs. CSV exports the current filtered history, one row per selected task. Logs in history are limited to 32,768 characters per stream per task, with marked omissions; periodic live checkpoints occur every five seconds when output arrives. Records are local plaintext and may contain file paths from Windows tool output. Nothing is uploaded. Simulation data is stored separately and excluded from genuine maintenance statistics.
 
-Delete session and Clear history require confirmation and cannot remove active sessions. They also remove associated recovery copies, but leave previously exported reports untouched. History read/write failures are reported without claiming maintenance failed or hiding successful task results. Existing Windows acceptance and production-signing requirements still apply.
+Both exports include recorded task start/finish times; CSV also includes session end times. Unrecorded times remain unavailable. Export writes replace the chosen file atomically after flushing, so an unsuccessful write preserves an existing report. CSV text cells are protected from spreadsheet formula interpretation. Export filtered CSV is disabled when no sessions match.
+
+Delete session and Clear history require confirmation (default No) and cannot remove active sessions. Recovery copies are removed before the primary record to prevent an interrupted deletion from restoring a deleted session. Previously exported reports remain untouched. History read/write failures are reported without claiming maintenance failed or hiding successful task results. Existing Windows acceptance and production-signing requirements still apply.
 
 ## System & storage diagnostics
 

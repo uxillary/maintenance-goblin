@@ -2,6 +2,7 @@
 import copy
 import csv
 import json
+import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -160,6 +161,8 @@ class HistoryTests(unittest.TestCase):
         recorder.finish(stopped=True)
         record = self.store.list()[0]
         self.assertEqual(record['status'],'partially_completed')
+        self.assertEqual(history.outcome(record),'partial')
+        self.assertEqual(history.filtered([record],selection='Successful'),[])
         self.assertEqual(record['tasks'][1]['status'],'skipped')
         self.assertEqual(history.filtered([record],selection='Partially completed'),[record])
         self.assertIn('truncated',history.report(record))
@@ -171,6 +174,154 @@ class HistoryTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=3) as pool:
             identities = list(pool.map(work,range(6)))
         self.assertEqual({r['id'] for r in self.store.list()},set(identities))
+
+    def test_separate_processes_share_the_per_user_store(self):
+        # Exercises the OS lock, rather than just the module's thread lock.
+        source = str(Path(history.__file__).parent)
+        code = (
+            'import sys; sys.path.insert(0, sys.argv[1]); '
+            'from maintenance_history import HistoryStore, SessionRecorder; '
+            'r = SessionRecorder(HistoryStore(root=sys.argv[2]), ["Check Disk"]); '
+            'r.begin_task("Check Disk"); r.finish(interrupted=True)'
+        )
+        processes = [subprocess.Popen([sys.executable, '-c', code, source, self.temp.name],
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(3)]
+        try:
+            for process in processes:
+                stdout, stderr = process.communicate(timeout=15)
+                self.assertEqual(process.returncode,0,stderr.decode(errors='replace'))
+            self.assertEqual(len(self.store.list()),3)
+            self.assertTrue(all(r['status']=='interrupted' for r in self.store.list()))
+        finally:
+            for process in processes:
+                if process.poll() is None:
+                    process.kill()
+                    process.communicate()
+
+    def test_recovery_resumes_if_process_stops_after_quarantining_primary(self):
+        recorder = self.completed()
+        path = self.store.path / (recorder.record['id']+'.json')
+        path.replace(path.with_suffix('.corrupt'))
+        self.assertTrue(path.with_suffix('.bak').exists())
+        records = self.store.list()
+        self.assertEqual([r['id'] for r in records],[recorder.record['id']])
+        self.assertTrue(path.exists())
+        self.assertIn('Recovered',self.store.warnings[0])
+
+    def test_recovery_atomic_failure_is_retryable_without_hiding_valid_records(self):
+        good, damaged = self.completed(), self.completed()
+        path = self.store.path / (damaged.record['id']+'.json')
+        path.write_text('{broken',encoding='utf-8')
+        atomic = self.store._atomic
+        def fail_restore(target, data):
+            if target == path:
+                raise OSError('Interrupted recovery write')
+            return atomic(target,data)
+        with patch.object(self.store,'_atomic',side_effect=fail_restore):
+            self.assertEqual([r['id'] for r in self.store.list()],[good.record['id']])
+            self.assertTrue(self.store.warnings)
+        self.assertEqual(len(self.store.list()),2)
+
+    def test_bad_schema_encoding_depth_and_size_are_isolated(self):
+        import uuid
+        good = self.completed()
+        mutations = [
+            {'ended_at':'not a date'}, {'ended_at':'2026-12-03T10:00:00'},
+            {'checkpoint_at':[]}, {'owner_pid':-1}, {'owner_created':float('nan')},
+            {'tasks':[],'selected_tasks':[]}, {'duration_seconds':True},
+        ]
+        for mutation in mutations:
+            bad = copy.deepcopy(good.record)
+            bad.update(mutation, id=str(uuid.uuid4()))
+            (self.store.path / (bad['id']+'.json')).write_text(json.dumps(bad),encoding='utf-8')
+        for content in (b'\xff', b'['*2000+b'0'+b']'*2000, b'x'*(history.MAX_RECORD_BYTES+1)):
+            (self.store.path / (str(uuid.uuid4())+'.json')).write_bytes(content)
+        self.assertEqual([r['id'] for r in self.store.list()],[good.record['id']])
+        self.assertEqual(len(self.store.warnings),len(mutations)+3)
+
+    def test_permission_denied_record_does_not_hide_readable_records(self):
+        good, unavailable = self.completed(), self.completed()
+        path = self.store.path / (unavailable.record['id']+'.json')
+        load = self.store._load
+        def denied(target, identity):
+            if target == path:
+                raise PermissionError('Access denied')
+            return load(target,identity)
+        before = path.read_bytes()
+        with patch.object(self.store,'_load',side_effect=denied):
+            self.assertEqual([r['id'] for r in self.store.list()],[good.record['id']])
+            self.assertIn('Access denied',self.store.warnings[0])
+        self.assertEqual(path.read_bytes(),before)
+
+    def test_future_primary_and_backup_cannot_be_overwritten_by_checkpoint(self):
+        recorder = self.completed()
+        path = self.store.path / (recorder.record['id']+'.json')
+        future = dict(recorder.record,version=99)
+        for target in (path,path.with_suffix('.bak')):
+            target.write_text(json.dumps(future),encoding='utf-8')
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            self.store.save(recorder.record)
+        self.assertEqual(path.read_bytes(),before)
+        self.assertEqual(path.with_suffix('.bak').read_bytes(),before)
+        self.assertEqual(self.store.list(),[])
+
+    def test_chronological_order_and_retention_use_instants_not_timestamp_strings(self):
+        one, two = self.completed(), self.completed()
+        one.record['started_at'] = '2026-12-03T12:00:00+02:00'
+        two.record['started_at'] = '2026-12-03T10:30:00+00:00'
+        self.store.save(one.record)
+        self.store.save(two.record)
+        self.assertEqual(self.store.list()[0]['id'],two.record['id'])
+        retained = history.HistoryStore(root=self.temp.name,retention=1).list()
+        self.assertEqual([r['id'] for r in retained],[two.record['id']])
+
+    def test_retention_preserves_active_sessions_and_bounds_recovery_copies(self):
+        import uuid
+        store = history.HistoryStore(root=self.temp.name,retention=1)
+        running = self.recorder(store)
+        self.completed(store)
+        last = self.completed(store)
+        for _ in range(3):
+            (store.path / (str(uuid.uuid4())+'.corrupt')).write_text('{bad',encoding='utf-8')
+        self.assertEqual({r['id'] for r in store.list()},{running.record['id'],last.record['id']})
+        self.assertEqual(len(list(store.path.glob('*.corrupt'))),1)
+
+    def test_exports_include_timestamps_and_survive_failed_replacement(self):
+        recorder = self.completed()
+        record = recorder.record
+        text_path, csv_path = Path(self.temp.name)/'session.txt', Path(self.temp.name)/'history.csv'
+        history.export_text(record,text_path)
+        history.export_csv([record],csv_path)
+        self.assertIn(record['tasks'][0]['started_at'],text_path.read_text(encoding='utf-8'))
+        with csv_path.open(encoding='utf-8-sig',newline='') as handle:
+            row = next(csv.DictReader(handle))
+        self.assertEqual(row['ended_utc'],record['ended_at'])
+        self.assertEqual(row['task_started_utc'],record['tasks'][0]['started_at'])
+        self.assertEqual(row['task_ended_utc'],record['tasks'][0]['ended_at'])
+        for exporter, path, value in ((history.export_text,text_path,record),(history.export_csv,csv_path,[record])):
+            before = path.read_bytes()
+            with patch.object(history.os,'replace',side_effect=PermissionError('Access denied')):
+                with self.assertRaises(OSError):
+                    exporter(value,path)
+            self.assertEqual(path.read_bytes(),before)
+        self.assertFalse(list(Path(self.temp.name).glob('.goblin-export-*')))
+
+    def test_deletion_removes_recovery_copies_before_primary(self):
+        recorder = self.completed()
+        path = self.store.path / (recorder.record['id']+'.json')
+        path.with_suffix('.corrupt').write_text('{broken',encoding='utf-8')
+        unlink = Path.unlink
+        def interrupted(target, *args, **kwargs):
+            if target == path:
+                raise OSError('Process stopped before deleting primary')
+            return unlink(target,*args,**kwargs)
+        with patch.object(Path,'unlink',interrupted):
+            with self.assertRaises(OSError):
+                self.store.delete(recorder.record['id'])
+        self.assertTrue(path.exists())
+        self.assertFalse(path.with_suffix('.bak').exists())
+        self.assertFalse(path.with_suffix('.corrupt').exists())
 
 
 class HistoryInterfaceTests(unittest.TestCase):
@@ -199,6 +350,7 @@ class HistoryInterfaceTests(unittest.TestCase):
                 self.assertEqual(len(view.records),1)
                 self.assertTrue(view.records[0]['simulation'])
                 self.assertEqual(history.HistoryStore(False).list(),[])
+                self.assertIn('No recorded maintenance',ui['last_session_var'].get())
                 identity = view.records[0]['id']
                 view.open_record(identity,simulation=True)
                 for theme in app.THEME_CYCLE:
@@ -211,6 +363,7 @@ class HistoryInterfaceTests(unittest.TestCase):
                 self.assertIn('SFC Scan',view.text.get('1.0','end'))
                 view.query.set('nonexistent')
                 self.assertEqual(view.visible,[])
+                self.assertEqual(str(view.csv_button['state']),'disabled')
                 view.query.set('SFC')
                 self.assertEqual(len(view.visible),1)
                 view.tree.selection_set(identity)
@@ -222,6 +375,10 @@ class HistoryInterfaceTests(unittest.TestCase):
                     view.export_csv()
                 self.assertIn(identity,report.read_text(encoding='utf-8'))
                 self.assertIn('session_id',csv.read_text(encoding='utf-8-sig'))
+                with patch.object(history_view.filedialog,'asksaveasfilename',return_value=str(report)), \
+                     patch.object(history,'export_text',side_effect=PermissionError('Access denied')):
+                    view.export_text()
+                self.assertIn('Could not export report',view.message.get())
                 with patch.object(history_view.messagebox,'askyesno',return_value=False):
                     view.delete()
                 self.assertEqual(len(view.store().list()),1)
@@ -236,6 +393,65 @@ class HistoryInterfaceTests(unittest.TestCase):
             root.destroy()
             app.ttkb.Style.instance = None
             temporary.cleanup()
+
+    def test_dashboard_attention_unavailable_states_and_confirmed_clear(self):
+        import history_view
+        root = app.ttkb.Window(themename='superhero')
+        errors = []
+        root.report_callback_exception = lambda *args: errors.append(args)
+        try:
+            with TemporaryDirectory() as temporary, patch.object(history,'ROOT',Path(temporary)), \
+                 patch.object(app,'TEST_MODE',True), patch.object(app.updater,'check_async'):
+                app.create_gui(root)
+                ui = root.maintenance_ui
+                view = ui['history_view']
+                real = history.SessionRecorder(view.store(False),['Check Disk','SFC Scan'])
+                real.begin_task('Check Disk')
+                real.complete_task('Check Disk',app.TaskResult('failed','Windows could not open the drive.',5,stderr='Access denied'),2)
+                real.begin_task('SFC Scan')
+                real.complete_task('SFC Scan',app.TaskResult('indeterminate','Output did not confirm a result.'),3)
+                real.finish()
+                simulation = history.SessionRecorder(view.store(True),['Simulated task'])
+                simulation.finish(stopped=True)
+                view.refresh()
+                self.assertIn('failed',ui['last_session_var'].get())
+                self.assertEqual(history.aggregate(view.records)['sessions'],1)
+                self.assertEqual(history.aggregate(view.records)['tasks_executed'],0)
+                view.open_record(real.record['id'])
+                self.assertEqual(history.aggregate(view.records)['needs_review'],1)
+                text = view.text.get('1.0','end')
+                self.assertIn('Review its output',text)
+                self.assertIn('Do not assume a repair succeeded',text)
+                self.assertIn('Access denied',text)
+                self.assertTrue(view.text.tag_ranges('attention'))
+                for theme in app.THEME_CYCLE:
+                    app.apply_theme(root.style,theme,root,persist=False)
+                    root.update()
+                    self.assertTrue(view.text.tag_cget('attention','foreground'))
+                with patch.object(view.store(),'list',side_effect=PermissionError('Access denied')):
+                    view.refresh()
+                self.assertIn('History unavailable',view.message.get())
+                self.assertEqual(str(view.export_button['state']),'disabled')
+                view.refresh()
+                with patch.object(history_view.messagebox,'askyesno',return_value=False) as confirm:
+                    view.clear()
+                self.assertEqual(confirm.call_args.kwargs['default'],history_view.messagebox.NO)
+                self.assertEqual(len(view.store().list()),1)
+                with patch.object(history_view.messagebox,'askyesno',return_value=True):
+                    view.clear()
+                self.assertEqual(view.store().list(),[])
+                self.assertEqual(len(view.store(True).list()),1)
+                self.assertIn('No recorded maintenance',ui['last_session_var'].get())
+                # Unavailable history must not be presented as an empty maintenance log.
+                import uuid
+                (view.store().path / (str(uuid.uuid4())+'.json')).write_text('{broken',encoding='utf-8')
+                view.refresh()
+                self.assertIn('Unavailable record',view.message.get())
+                self.assertIn('history unavailable',ui['last_session_var'].get())
+                self.assertFalse(errors)
+        finally:
+            root.destroy()
+            app.ttkb.Style.instance = None
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@
 
 ## [0.3.0] - 2026-12-02
 ### Added
+- M03A local maintenance/simulation history with versioned session checkpoints, reports, filtered CSV export, recorded-activity statistics and a last-maintenance dashboard link.
 - M04A Diagnostics view (Alt+5) with manually refreshed, read-only System, Hardware, Storage and Windows findings, collection timestamps and local text-report export.
 - Windows version/edition/build/architecture, uptime, installed hardware, fixed-drive capacities, provider-reported disk characteristics/status, restart indicators, security information and recorded Windows Update timestamps.
 - Explicit unavailable, unknown and attention-required states with sources and contextual explanations; bounded background queries require no elevation.
@@ -9,10 +10,13 @@
 - Toolbox (Alt+6) with nine native Windows utilities/settings pages, semantic icons, contextual guidance, restart confirmation for Memory Diagnostic, and related links from Diagnostics.
 
 ### Changed
+- M03A reports include task timestamps; text/CSV exports now replace files atomically. Partial sessions use a distinct outcome and symbol, empty filters disable CSV export, and history deletion confirmations default to No.
 - Real GUI maintenance reviews the selected plan before elevation/execution; profile selection never starts work. Simulation never saves profiles or opens external Toolbox utilities.
 - Profiles and task controls share the existing plan scroller to keep Run reachable at compact sizes. Version remains 0.3.0 for M05 acceptance.
 
 ### Fixed
+- Isolated unreadable/corrupt history records, bounded record reads/writes, recovered backup-only sessions after interrupted restoration, and preserved unsupported future formats during checkpoint writes.
+- Ordered history/retention by actual timestamps and removed recovery copies before primary records to prevent interrupted deletions from resurrecting sessions.
 - Alt+number navigation now uses explicit Tk key bindings for all views.
 
 ## [0.2.0] - 2026-08-23

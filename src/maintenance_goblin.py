@@ -1689,12 +1689,16 @@ def create_gui(root: ttkb.Window) -> None:
         variable.trace_add("write", lambda *_args: update_selection_summary())
     def refresh_last_session():
         try:
-            records = [record for record in history_view.store(False).list() if record["status"] != "running"]
+            store = history_view.store(False)
+            records = [record for record in store.list() if record["status"] != "running"]
             if records:
                 latest = records[0]
                 from history_view import date_label
                 last_session_var.set(f"Last maintenance: {date_label(latest)} · {latest['status'].replace('_', ' ')} · {maintenance_history.outcome(latest)}")
                 last_report.configure(state="normal",command=lambda: history_view.open_record(latest["id"]))
+            elif store.warnings:
+                last_session_var.set("Maintenance history unavailable. See History for details.")
+                last_report.configure(state="disabled")
             else:
                 last_session_var.set("No recorded maintenance yet. Choose tasks when needed.")
                 last_report.configure(state="disabled")
@@ -1704,7 +1708,6 @@ def create_gui(root: ttkb.Window) -> None:
     history_view.on_change = refresh_last_session
     def refresh_history():
         history_view.refresh()
-        refresh_last_session()
     ui["refresh_history"] = refresh_history
     ui["last_session_var"] = last_session_var
     refresh_last_session()

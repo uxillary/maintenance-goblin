@@ -8,11 +8,14 @@ from ttkbootstrap.widgets import ScrolledText
 import maintenance_history as history
 
 
-SYMBOLS = {'successful':'✓', 'failed':'!', 'attention':'!', 'skipped':'–', 'running':'▶'}
+SYMBOLS = {'successful':'✓', 'failed':'!', 'attention':'!', 'skipped':'–', 'running':'▶', 'partial':'◐'}
 
 
 def date_label(record):
-    return datetime.fromisoformat(record['started_at']).astimezone().strftime('%d %b %Y · %H:%M')
+    try:
+        return datetime.fromisoformat(record['started_at']).astimezone().strftime('%d %b %Y · %H:%M')
+    except (OverflowError, OSError, ValueError):
+        return record['started_at']  # Extreme dates may exceed the platform's local-time range.
 
 
 def duration_label(seconds):
@@ -74,7 +77,8 @@ class HistoryView:
         footer.columnconfigure(1,weight=1)
         self.export_button = ttk.Button(footer,text='Export session report',command=self.export_text,bootstyle='secondary-outline')
         self.export_button.grid(row=0,column=0,sticky='w')
-        ttk.Button(footer,text='Export filtered CSV',command=self.export_csv,bootstyle='secondary-link').grid(row=0,column=1,sticky='w',padx=8)
+        self.csv_button = ttk.Button(footer,text='Export filtered CSV',command=self.export_csv,bootstyle='secondary-link')
+        self.csv_button.grid(row=0,column=1,sticky='w',padx=8)
         self.delete_button = ttk.Button(footer,text='Delete session',command=self.delete,bootstyle='secondary-link')
         self.delete_button.grid(row=0,column=2)
         ttk.Button(footer,text='Clear history',command=self.clear,bootstyle='secondary-link').grid(row=0,column=3)
@@ -106,6 +110,7 @@ class HistoryView:
         previous = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         self.visible = history.filtered(self.records,self.query.get(),self.selection.get())
+        self.csv_button.configure(state='normal' if self.visible else 'disabled')
         stats = history.aggregate(self.records)
         cleanup = f"{stats['removed_bytes']} file bytes removed" if stats['cleanup_measurements'] else "Cleanup bytes: unavailable"
         self.summary.set(f"{self.mode.get()} only · {stats['sessions']} sessions · {stats['tasks_executed']} task results · {stats['needs_review']} sessions need review · {cleanup}")
@@ -153,13 +158,14 @@ class HistoryView:
         path = filedialog.asksaveasfilename(parent=self.root,title='Export session report',defaultextension='.txt',initialfile=f"goblin-session-{record['id']}.txt",filetypes=[('Text report','*.txt')])
         if path:
             try:
-                with open(path,'w',encoding='utf-8') as handle:
-                    handle.write(history.report(record))
+                history.export_text(record, path)
                 self.message.set('Session report exported locally.')
             except OSError as exc:
                 self.message.set(f'Could not export report: {exc}')
 
     def export_csv(self):
+        if not self.visible:
+            return
         path = filedialog.asksaveasfilename(parent=self.root,title='Export filtered history',defaultextension='.csv',filetypes=[('CSV','*.csv')])
         if path:
             try:
@@ -170,7 +176,7 @@ class HistoryView:
 
     def delete(self):
         record = self.selected()
-        if record and messagebox.askyesno('Delete session?', 'Permanently delete this local session and its recovery copies? Exported files are unaffected.',parent=self.root):
+        if record and record['status'] != 'running' and messagebox.askyesno('Delete session?', 'Permanently delete this local session and its recovery copies? Exported files are unaffected.',parent=self.root,default=messagebox.NO):
             try:
                 self.store().delete(record['id'])
                 self.refresh()
@@ -178,7 +184,7 @@ class HistoryView:
                 self.message.set(f'Could not delete session: {exc}')
 
     def clear(self):
-        if messagebox.askyesno('Clear history?',f'Permanently clear all {self.mode.get().lower()} history and recovery copies? The other history store and exported files are unaffected.',parent=self.root):
+        if messagebox.askyesno('Clear history?',f'Permanently clear all {self.mode.get().lower()} history and recovery copies? The other history store and exported files are unaffected.',parent=self.root,default=messagebox.NO):
             try:
                 self.store().clear()
                 self.refresh()
