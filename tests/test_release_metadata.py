@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import re
+import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -11,6 +14,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseMetadataTests(unittest.TestCase):
+    def run_tag_gate(self, tag):
+        workflow = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
+        command = next(line.strip()[len('run: python -c "'):-1] for line in workflow.splitlines()
+                       if line.strip().startswith('run: python -c "'))
+        return subprocess.run([sys.executable, '-c', command], cwd=ROOT,
+                              env=dict(os.environ, GITHUB_REF_NAME=tag), capture_output=True, text=True)
+
+    def test_release_gate_accepts_matching_version(self):
+        result = self.run_tag_gate('v0.3.0')
+        self.assertEqual(result.returncode,0,result.stderr)
+
+    def test_release_gate_rejects_wrong_or_unprefixed_version(self):
+        for tag in ('v0.4.0','0.3.0','v0.3.0-rc.1'):
+            with self.subTest(tag=tag):
+                result = self.run_tag_gate(tag)
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn('Release tag does not match',result.stderr)
+
     def test_versions_are_consistent(self) -> None:
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         source = (ROOT / "src" / "maintenance_goblin.py").read_text(encoding="utf-8")

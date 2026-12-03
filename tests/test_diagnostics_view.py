@@ -13,9 +13,10 @@ import maintenance_goblin as app
 import diagnostics as d
 import diagnostics_view
 from test_diagnostics import sample
+from tk_test_case import TkTestCase
 
 
-class DiagnosticsViewTests(unittest.TestCase):
+class DiagnosticsViewTests(TkTestCase):
     def make_ui(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

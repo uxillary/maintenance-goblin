@@ -13,6 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'src'))
 import maintenance_goblin as app
 import maintenance_history as history
+from tk_test_case import TkTestCase
 
 
 class HistoryTests(unittest.TestCase):
@@ -324,7 +325,7 @@ class HistoryTests(unittest.TestCase):
         self.assertFalse(path.with_suffix('.corrupt').exists())
 
 
-class HistoryInterfaceTests(unittest.TestCase):
+class HistoryInterfaceTests(TkTestCase):
     def test_history_details_exports_confirmed_deletion_and_simulation(self):
         import time
         import history_view

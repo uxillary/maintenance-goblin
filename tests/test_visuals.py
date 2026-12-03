@@ -8,10 +8,11 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import maintenance_goblin as app
+from tk_test_case import TkTestCase
 import ui_visuals
 
 
-class VisualTests(unittest.TestCase):
+class VisualTests(TkTestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

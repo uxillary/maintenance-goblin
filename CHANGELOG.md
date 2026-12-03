@@ -15,6 +15,7 @@
 - Profiles and task controls share the existing plan scroller to keep Run reachable at compact sizes. Version remains 0.3.0 for M05 acceptance.
 
 ### Fixed
+- M05A release readiness: reject tags that differ from the project version and preflight signing imports to protect existing owner certificates. Collect destroyed Tk test interpreters on the main thread to prevent worker-GC suite crashes. Public release remains blocked on the documented Windows/security/signing acceptance gates.
 - Isolated unreadable/corrupt history records, bounded record reads/writes, recovered backup-only sessions after interrupted restoration, and preserved unsupported future formats during checkpoint writes.
 - Ordered history/retention by actual timestamps and removed recovery copies before primary records to prevent interrupted deletions from resurrecting sessions.
 - Alt+number navigation now uses explicit Tk key bindings for all views.

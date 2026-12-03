@@ -15,9 +15,10 @@ import windows_toolbox as toolbox
 import toolbox_view
 import diagnostics
 from test_diagnostics import sample
+from tk_test_case import TkTestCase
 
 
-class ProfilesToolboxViewTests(unittest.TestCase):
+class ProfilesToolboxViewTests(TkTestCase):
     def make_ui(self, simulation=True, initial=()):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
