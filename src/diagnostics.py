@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from windows_paths import system_directory
 
 
 QUERY_TIMEOUT = 8
@@ -122,9 +123,9 @@ try {
  @{data=$null; error=$reason} | ConvertTo-Json -Compress
 }
 """.replace('SCRIPT', QUERIES[name])
-    executable = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     encoded = base64.b64encode(script.encode('utf-16le')).decode('ascii')
     try:
+        executable = system_directory() / 'WindowsPowerShell/v1.0/powershell.exe'
         result = subprocess.run([str(executable), '-NoLogo', '-NoProfile', '-NonInteractive',
                                  '-EncodedCommand', encoded], capture_output=True,
                                 encoding='utf-8-sig', errors='replace', timeout=QUERY_TIMEOUT,

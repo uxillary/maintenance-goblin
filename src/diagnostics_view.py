@@ -3,8 +3,8 @@ from datetime import datetime
 import threading
 import tkinter as tk
 from tkinter import filedialog
-from ttkbootstrap import ttk
-from ttkbootstrap.scrolled import ScrolledText
+import ttkbootstrap as ttk
+from ttkbootstrap.widgets import ScrolledText
 
 import diagnostics
 

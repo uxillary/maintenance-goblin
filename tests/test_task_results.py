@@ -147,7 +147,7 @@ class TaskResultTests(unittest.TestCase):
     def test_dynamic_drive_and_order(self) -> None:
         with patch.object(app, "system_drive", return_value="D:"):
             disk = next(t for t in app.TASKS if t.label == "Check Disk")
-            self.assertEqual(app.command_args(disk), ["chkdsk", "D:"])
+            self.assertEqual(app.command_args(disk), [str(app.system_directory() / 'chkdsk.exe'), "D:"])
         self.assertEqual(app.TASKS[0].label, "DISM Health Restore")
 
     def test_simulation_blocks_cleanup_and_achievements(self) -> None:

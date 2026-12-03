@@ -2,8 +2,8 @@
 import threading
 import tkinter as tk
 from tkinter import messagebox
-from ttkbootstrap import ttk
-from ttkbootstrap.scrolled import ScrolledText
+import ttkbootstrap as ttk
+from ttkbootstrap.widgets import ScrolledText
 
 import ui_visuals
 import windows_toolbox as toolbox

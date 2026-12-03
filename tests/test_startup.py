@@ -15,6 +15,11 @@ import maintenance_goblin as app
 
 
 class StartupTests(unittest.TestCase):
+    def setUp(self):
+        lock = patch.object(app,'DashboardLock')
+        lock.start()
+        self.addCleanup(lock.stop)
+
     def test_window_icon_uses_bundled_icon(self) -> None:
         window = MagicMock()
         with patch.object(app.os.path, "isfile", return_value=True):

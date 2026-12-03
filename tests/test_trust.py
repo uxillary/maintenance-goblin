@@ -14,6 +14,11 @@ import updater
 
 
 class TrustTests(unittest.TestCase):
+    def setUp(self):
+        lock = patch.object(app,'DashboardLock')
+        lock.start()
+        self.addCleanup(lock.stop)
+
     def test_semver_precedence(self):
         for older, newer in [('0.2.0', '0.10.0'), ('1.0.0-rc.2', '1.0.0-rc.10'),
                              ('1.0.0-alpha', '1.0.0'), ('1.0.0-1', '1.0.0-alpha')]:

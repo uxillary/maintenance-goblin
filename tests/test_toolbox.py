@@ -18,7 +18,12 @@ class ToolboxTests(unittest.TestCase):
     def libraries(self, shell):
         ole = MagicMock()
         ole.CoInitializeEx.return_value = 0
-        return SimpleNamespace(shell32=shell,ole32=ole)
+        kernel = MagicMock()
+        def directory(buffer, _size):
+            buffer.value = r'C:\Windows\System32'
+            return len(buffer.value)
+        kernel.GetSystemDirectoryW.side_effect = directory
+        return SimpleNamespace(shell32=shell,ole32=ole,kernel32=kernel)
 
     def test_all_expected_utilities_have_guidance_and_safe_targets(self):
         self.assertEqual(len(toolbox.TOOLS),9)

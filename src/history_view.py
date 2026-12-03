@@ -2,8 +2,8 @@
 from datetime import datetime
 import tkinter as tk
 from tkinter import filedialog, messagebox
-from ttkbootstrap import ttk
-from ttkbootstrap.scrolled import ScrolledText
+import ttkbootstrap as ttk
+from ttkbootstrap.widgets import ScrolledText
 
 import maintenance_history as history
 

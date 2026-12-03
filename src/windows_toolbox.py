@@ -4,6 +4,7 @@ import ctypes
 import os
 from pathlib import Path
 import subprocess
+from windows_paths import system_directory
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,7 @@ def launch(key, simulation=False, restart_confirmed=False):
         if tool.uri:
             target, arguments = tool.uri, []
         else:
-            system = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32'
+            system = system_directory()
             target = system / tool.command[0]
             if not target.is_file():
                 return LaunchResult('unavailable',f'{tool.name} is not available in this Windows installation.')

@@ -3,7 +3,7 @@ name = "maintenance-goblin"
 version = "0.3.0"
 description = "A transparent Windows maintenance dashboard for built-in system tools."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [{name="Adam Johnston"}]
-dependencies = ["ttkbootstrap>=1.10.1", "psutil>=5.9"]
+dependencies = ["ttkbootstrap==2.2.7", "psutil==7.0.0", "pillow==13.0.0"]

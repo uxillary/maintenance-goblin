@@ -31,8 +31,8 @@ from typing import Callable, Dict, Literal, Optional
 
 import psutil
 import ttkbootstrap as ttkb
-from ttkbootstrap import ttk
-from ttkbootstrap.scrolled import ScrolledText
+import ttkbootstrap as ttk
+from ttkbootstrap.widgets import ScrolledText
 
 import achievements
 import autostart
@@ -44,9 +44,12 @@ from history_view import HistoryView
 from diagnostics_view import DiagnosticsView
 from profiles_view import ProfileControls
 from toolbox_view import ToolboxView
-from ttkbootstrap.tooltip import ToolTip
+from windows_paths import system_directory
+from dashboard_lock import DashboardLock
+from ttkbootstrap.widgets import ToolTip
 
 ui_visuals.install_palettes()
+ttkb.install_legacy_themes()
 from config_manager import load_json, save_json
 
 __all__ = ["__version__", "main"]
@@ -284,12 +287,20 @@ def clear_temp(log_widget: tk.Text) -> TaskResult:
         return True
     # Reject a drive root, protected directories, and any linked ancestor.
     try:
-        protected = [os.path.abspath(x) for x in (os.environ.get("SystemRoot", ""), os.path.expanduser("~")) if x]
+        protected = [os.path.abspath(x) for x in (os.environ.get("SystemRoot", ""), os.path.expanduser("~"),
+                     os.environ.get('APPDATA',''),os.environ.get('LOCALAPPDATA',''),os.environ.get('ProgramFiles','')) if x]
         if os.path.dirname(root) == root or any(
             os.path.commonpath([root, path]) == root for path in protected
             if os.path.splitdrive(root)[0].lower() == os.path.splitdrive(path)[0].lower()
         ):
             raise OSError("Unsafe temporary directory")
+        windows = os.environ.get('SystemRoot')
+        if windows:
+            windows = os.path.normcase(os.path.abspath(windows))
+            candidate = os.path.normcase(root)
+            if os.path.splitdrive(candidate)[0] == os.path.splitdrive(windows)[0] and os.path.commonpath([candidate,windows]) == windows:
+                if candidate != os.path.join(windows,'temp'):
+                    raise OSError('Only the Windows Temp directory may be cleaned inside the Windows installation.')
         current = root
         while True:
             if not safe(current):
@@ -412,6 +423,11 @@ def estimate_total_duration(task_labels: list[str]) -> str:
 
 def command_args(task: Task) -> list[str]:
     args = task.command.split()
+    executable = {'sfc':'sfc.exe','dism':'Dism.exe','chkdsk':'chkdsk.exe',
+                  'cleanmgr':'cleanmgr.exe','defrag':'defrag.exe'}.get(args[0].lower())
+    if not executable:
+        raise ValueError('Unknown maintenance command')
+    args[0] = str(system_directory() / executable)
     if task.label in {"Check Disk", "Drive Optimization"}:
         args.append(system_drive())
         if task.label == "Drive Optimization":
@@ -500,11 +516,14 @@ def run_task(task: Task, ui: Dict[str, tk.Widget]) -> TaskResult:
                 code, stdout, stderr = stream_command(task, log_widget, ui)
                 outcome = interpret_command_result(task, code, stdout, stderr)
                 if task.log_file:
-                    os.makedirs(LOG_DIR, exist_ok=True)
-                    with open(os.path.join(LOG_DIR, task.log_file), "w", encoding="utf-8") as fh:
-                        fh.write(stdout)
-                        if stderr:
-                            fh.write(f"\n[stderr]\n{stderr}")
+                    try:
+                        os.makedirs(LOG_DIR, exist_ok=True)
+                        with open(os.path.join(LOG_DIR, task.log_file), "w", encoding="utf-8") as fh:
+                            fh.write(stdout)
+                            if stderr:
+                                fh.write(f"\n[stderr]\n{stderr}")
+                    except OSError as exc:
+                        log_message(log_widget, f'Could not save task log: {exc}. Command result is unchanged.')
 
         except Exception as exc:  # pragma: no cover - defensive
             outcome = TaskResult("failed", f"Error during {task.label}: {exc}")
@@ -716,7 +735,7 @@ def configure_readability_styles(style: ttkb.Style) -> None:
     style.configure("success.Horizontal.TProgressbar", troughcolor=surface, background=accent,
                     lightcolor=accent, darkcolor=accent, bordercolor=surface, thickness=4)
     style.configure("Vertical.TScrollbar", arrowsize=10, width=10)
-    style.configure("TNotebook.Tab", padding=(18, 12), font=("Segoe UI", 10, "bold"))
+    style.configure("TNotebook.Tab", padding=(12, 10), font=("Segoe UI", 10, "bold"))
     style.configure("Surface.TFrame", background=surface)
     style.configure("Active.TFrame", background=surface, borderwidth=2, relief="solid", bordercolor=accent)
     style.configure("Surface.TLabel", background=surface, foreground=fg)
@@ -746,8 +765,20 @@ def apply_theme(style, name, root=None, persist=True):
             refresh()
     if persist and not TEST_MODE:
         SETTINGS["theme"] = name
-        save_json("settings.json", SETTINGS)
+        persist_settings(root)
     return name
+
+
+def persist_settings(root=None):
+    try:
+        save_json('settings.json', SETTINGS)
+        message = 'Settings saved locally.'
+    except OSError as exc:
+        message = f'Settings could not be saved: {exc}. Changes apply to this window only.'
+    status = getattr(root, 'settings_status', None) if root is not None else None
+    if status is not None:
+        status.set(message)
+    return message
 
 
 def toggle_theme(style: ttkb.Style, root: Optional[tk.Misc] = None) -> str:
@@ -831,14 +862,18 @@ def update_system_info(ui: Dict[str, object]) -> None:
 def export_report(log_widget: tk.Text) -> None:
     """Save the full log output to a timestamped ``.txt`` file."""
 
-    os.makedirs(LOG_DIR, exist_ok=True)
     text = log_widget.get("1.0", "end").strip()
     if not text:
         return
     ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(LOG_DIR, f"report_{ts}.txt")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    except OSError as exc:
+        log_message(log_widget, f'Could not export report: {exc}')
+        return
     log_message(log_widget, f"Report exported to {path}")
 
 
@@ -1163,12 +1198,14 @@ def create_gui(root: ttkb.Window) -> None:
         ("MEMORY", "ram_var", "ram_detail_var", "success"),
         ("SYSTEM STORAGE", "storage_var", "storage_detail_var", "success"),
     )
+    metric_cards = []
     for column, (title, value_key, detail_key, colour) in enumerate(cards):
         value_var = tk.StringVar(value="—")
         detail_var = tk.StringVar(value="Loading…")
         ui[value_key] = value_var
         ui[detail_key] = detail_var
         card = ttk.Frame(stats, padding=(18, 12), style="Surface.TFrame")
+        metric_cards.append(card)
         ttk.Label(card, text=title, style="SurfaceMuted.TLabel").pack(anchor="w", pady=(0,4))
         card.grid(
             row=0,
@@ -1485,6 +1522,14 @@ def create_gui(root: ttkb.Window) -> None:
         available = max(260, event.width - 280)
         notice.configure(wraplength=available)
         os_label.configure(wraplength=max(320, event.width - 24))
+        compact = root.winfo_height() < 760
+        if ui.get('compact_layout') != compact:
+            ui['compact_layout'] = compact
+            for card in metric_cards:
+                card.configure(padding=(14,6) if compact else (18,12))
+            os_label.grid_configure(pady=(4,6) if compact else (10,14))
+            action.configure(padding=(16,8) if compact else (16,12))
+            notice.grid_configure(pady=(0,4) if compact else (0,8))
 
     action.bind("<Configure>", resize_overview_text)
     overview.bind("<Configure>", resize_overview_text)
@@ -1521,9 +1566,12 @@ def create_gui(root: ttkb.Window) -> None:
     ttk.Label(
         settings, text="Settings", font=("Segoe UI", 16, "bold")
     ).grid(row=0, column=0, sticky="w")
+    from config_manager import LOAD_ERRORS
+    root.settings_status = tk.StringVar(value=LOAD_ERRORS.get('settings.json', 'Appearance, startup behavior, and goblin extras.'))
     ttk.Label(
         settings,
-        text="Appearance, startup behavior, and goblin extras.",
+        textvariable=root.settings_status,
+        wraplength=650,
         style="DashboardMuted.TLabel",
     ).grid(row=1, column=0, sticky="w", pady=(3, 20))
 
@@ -1556,12 +1604,17 @@ def create_gui(root: ttkb.Window) -> None:
     def on_autostart() -> None:
         if TEST_MODE:
             return
-        if autostart_var.get():
-            autostart.enable_autostart()
-        else:
-            autostart.disable_autostart()
+        try:
+            if autostart_var.get():
+                autostart.enable_autostart()
+            else:
+                autostart.disable_autostart()
+        except OSError as exc:
+            autostart_var.set(autostart.is_enabled())
+            root.settings_status.set(f'Could not change sign-in startup: {exc}')
+            return
         SETTINGS["autostart"] = autostart_var.get()
-        save_json("settings.json", SETTINGS)
+        persist_settings(root)
 
     startup = ttk.Frame(settings, padding=20, style="Surface.TFrame")
     startup.grid(row=3, column=0, sticky="ew", pady=(0, 12))
@@ -1602,7 +1655,7 @@ def create_gui(root: ttkb.Window) -> None:
         companion_label.grid() if companion_var.get() else companion_label.grid_remove()
         if persist and not TEST_MODE:
             SETTINGS.update(companion=companion_var.get(), activity_motion=motion_var.get())
-            save_json("settings.json", SETTINGS)
+            persist_settings(root)
     ttk.Checkbutton(appearance, text="Show goblin status", variable=companion_var, command=update_preferences, bootstyle="success").grid(row=2,column=0,sticky="w",pady=(12,0))
     ttk.Checkbutton(appearance, text="Animate activity indicator", variable=motion_var, command=update_preferences, bootstyle="success").grid(row=3,column=0,sticky="w",pady=(6,0))
     update_preferences(persist=False)
@@ -1769,9 +1822,17 @@ def main() -> None:
     SILENT_MODE = args.silent
 
     if not TEST_MODE and autostart.is_enabled():
-        autostart.enable_autostart()  # Migrate legacy --silent login entries.
-    os.makedirs(APP_DIR, exist_ok=True)
-    os.makedirs(LOG_DIR, exist_ok=True)
+        try:
+            autostart.enable_autostart()  # Migrate legacy --silent login entries.
+        except OSError as exc:
+            from config_manager import LOAD_ERRORS
+            LOAD_ERRORS['settings.json'] = f'Sign-in startup could not be refreshed: {exc}'
+    try:
+        os.makedirs(APP_DIR, exist_ok=True)
+        os.makedirs(LOG_DIR, exist_ok=True)
+    except OSError as exc:
+        from config_manager import LOAD_ERRORS
+        LOAD_ERRORS['settings.json'] = f'Local storage unavailable: {exc}. Reports/settings may not be saved.'
     if args.cli:
         if args.run_all or (not args.sfc_only and not args.cleanup_only):
             selected = TASKS
@@ -1800,31 +1861,38 @@ def main() -> None:
         run_tasks_silent()
         return
 
-    # Test mode is commonly launched from a terminal while developing.  Skip
-    # the decorative delay so the safe, simulated dashboard appears at once.
-    if not TEST_MODE:
-        show_splash()
-
-    root = ttkb.Window(title=APP_NAME, themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
-    set_window_icon(root)
-    create_gui(root)
-    while True:
-        try:
-            root.mainloop()
-            break
-        except KeyboardInterrupt:
-            ui = getattr(root, "maintenance_ui", None)
-            if isinstance(ui, dict):
-                close_dashboard(ui)
-                if ui.get("closed"):
-                    break
-                # Keep servicing worker output until the current operation ends.
-            else:
-                try:
-                    root.destroy()
-                except tk.TclError:
-                    pass
+    try:
+        dashboard_lock = DashboardLock()
+    except OSError as exc:
+        from tkinter import messagebox
+        messagebox.showerror(APP_NAME,str(exc))
+        return
+    try:
+        # Simulation skips the decorative startup delay.
+        if not TEST_MODE:
+            show_splash()
+        root = ttkb.Window(title=APP_NAME, themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
+        set_window_icon(root)
+        create_gui(root)
+        while True:
+            try:
+                root.mainloop()
                 break
+            except KeyboardInterrupt:
+                ui = getattr(root, "maintenance_ui", None)
+                if isinstance(ui, dict):
+                    close_dashboard(ui)
+                    if ui.get("closed"):
+                        break
+                    # Service worker output until the current operation finishes.
+                else:
+                    try:
+                        root.destroy()
+                    except tk.TclError:
+                        pass
+                    break
+    finally:
+        dashboard_lock.close()
 
 
 

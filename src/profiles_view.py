@@ -1,7 +1,7 @@
 """Compact profile controls above the existing Overview task plan."""
 import tkinter as tk
 from tkinter import messagebox, simpledialog
-from ttkbootstrap import ttk
+import ttkbootstrap as ttk
 
 from maintenance_profiles import BUILTINS, ProfileStore
 
