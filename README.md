@@ -36,7 +36,7 @@ Get-FileHash .\MaintenanceGoblin.exe -Algorithm SHA256
 
 ## Run from source
 
-Python 3.9 or newer is required. Run these commands from the repository root on Windows:
+Python 3.11 or newer is required. Run these commands from the repository root on Windows:
 
 ```powershell
 python -m venv .venv
@@ -66,7 +66,7 @@ An NSIS definition is available in `installer.nsi`, but the automated release wo
 
 ## Project information
 
-- [Documentation](docs/index.md)
+- [Documentation](docs/index.html)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
@@ -90,13 +90,13 @@ Update notifications link to official GitHub Releases for manual downloads. Noth
 
 Choose a profile, or use Select all / Deselect all and individual task checkboxes to build a plan, then Run selected tasks. Real GUI maintenance asks you to confirm the selected operations before the existing elevation flow. The action area stays below the scrolling plan at compact window sizes; scroll the plan to reach profile controls and tasks. Usage bars show genuine CPU, memory and used storage percentages; they are not health scores. Actual SFC/DISM progress is used when available; other operations retain elapsed time and indeterminate activity.
 
-Use Alt+1/2/3/4/5/6 or Ctrl+Tab to navigate Overview, Logs, Settings, History, Diagnostics and Toolbox. Tab reaches selection and action controls; focusing a plan control scrolls it into view. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export Report writes a local text report. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
+Use Alt+1/2/3/4/5/6 or Ctrl+Tab to navigate Overview, Logs, Settings, History, Diagnostics and Toolbox. Changing views moves keyboard focus out of hidden content; report and Toolbox links focus their destination list. Tab reaches selection and action controls; focusing a plan control scrolls it into view. Logs use a monospaced reading surface; Ctrl+A selects output for copying and Export report lets you choose a local text file. Log, history and diagnostic exports replace files atomically after flushing, preserving an existing report if writing fails. Theme changes persist in normal use; simulation does not save them. Original line icons are covered by the repository MIT license and render locally without downloads.
 
 ## Live feedback and safe stopping
 
 CPU and memory sparklines show up to one minute of genuine observations, sampled every two seconds. They build history as the app runs; missing measurements leave gaps. Storage reports used/free percentages and capacity in GiB. Simulation changes only maintenance activity; its system metrics remain real.
 
-Overview includes a compact live activity console with a Full logs link. Task symbols and text distinguish execution outcomes. A successful scan can still have findings; completion highlights results needing review rather than claiming the PC is healthy. Hover a task title, or focus its checkbox, for context about its operation and permissions.
+Overview shows a compact live activity console with a Full logs link once maintenance starts. The empty console and inactive Stop control stay hidden before a run, leaving more room for the plan at compact sizes. Task symbols and text distinguish execution outcomes. A successful scan can still have findings; completion highlights results needing review rather than claiming the PC is healthy. Hover a task title, or focus its checkbox, for context about its operation and permissions.
 
 Stop after current task lets the current Windows operation finish normally and skips pending tasks. Closing during maintenance requests the same safe stop, so a long operation may delay closing. No Windows repair operation is forcibly terminated by this control.
 

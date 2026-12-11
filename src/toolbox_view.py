@@ -6,7 +6,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.widgets import ScrolledText
 
 import ui_visuals
-from ui_accessibility import publish_name, readonly_text
+from ui_accessibility import focus_when_mapped, publish_name, readonly_text
 import windows_toolbox as toolbox
 
 
@@ -77,6 +77,7 @@ class ToolboxView:
             self.tree.focus(key)
             self.tree.see(key)
             self.show_selected()
+            focus_when_mapped(self.tree)
 
     def launch(self):
         tool = self.selected()

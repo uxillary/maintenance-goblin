@@ -105,7 +105,8 @@ class SecurityAcceptanceTests(unittest.TestCase):
     def test_log_export_permission_failure_is_reported(self):
         widget = MagicMock()
         widget.get.return_value = 'example command output'
-        with patch.object(app.os,'makedirs',side_effect=PermissionError('Access denied')), patch.object(app,'log_message') as log:
+        with patch.object(app.filedialog,'asksaveasfilename',return_value='report.txt'), \
+             patch.object(app,'local_export',side_effect=PermissionError('Access denied')), patch.object(app,'log_message') as log:
             app.export_report(widget)
         self.assertIn('Could not export',log.call_args.args[1])
 

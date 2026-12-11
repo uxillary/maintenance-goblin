@@ -26,6 +26,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+from tkinter import filedialog
 from dataclasses import dataclass
 from typing import Callable, Dict, Literal, Optional
 
@@ -47,6 +48,7 @@ from profiles_view import ProfileControls
 from toolbox_view import ToolboxView
 from windows_paths import system_directory
 from dashboard_lock import DashboardLock
+from report_export import local_export
 from ttkbootstrap.widgets import ToolTip
 
 ui_visuals.install_palettes()
@@ -692,6 +694,11 @@ def set_session_phase(ui, phase):
     if "action_frame" in ui:
         ui["action_frame"].configure(style="Active.TFrame" if phase == "working" else "Surface.TFrame")
         ui["stop_button"].configure(state="normal" if phase == "working" else "disabled")
+        if phase == "working":
+            ui["stop_button"].grid()
+            ui["console_frame"].grid()
+        else:
+            ui["stop_button"].grid_remove()
         ui["companion_var"].set({"idle": "Goblin standing by", "working": "Goblin on duty", "finished": "Goblin finished · review results", "attention": "Goblin needs your attention", "stopped": "Goblin stopped after current task"}[phase])
         for control in ui["selection_controls"]:
             control.configure(state="disabled" if phase == "working" else "normal")
@@ -861,16 +868,21 @@ def update_system_info(ui: Dict[str, object]) -> None:
 
 
 def export_report(log_widget: tk.Text) -> None:
-    """Save the full log output to a timestamped ``.txt`` file."""
+    """Save the full log output to a user-chosen local text report."""
 
     text = log_widget.get("1.0", "end").strip()
     if not text:
         return
     ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-    path = os.path.join(LOG_DIR, f"report_{ts}.txt")
+    path = filedialog.asksaveasfilename(
+        parent=log_widget.winfo_toplevel(), title='Export maintenance log',
+        defaultextension='.txt', initialfile=f'goblin-log-{ts}.txt',
+        filetypes=[('Text report', '*.txt')],
+    )
+    if not path:
+        return
     try:
-        os.makedirs(LOG_DIR, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+        with local_export(path) as fh:
             fh.write(text)
     except OSError as exc:
         log_message(log_widget, f'Could not export report: {exc}')
@@ -1180,6 +1192,7 @@ def create_gui(root: ttkb.Window) -> None:
     nb = ttk.Notebook(root, padding=(18, 0, 18, 18))
     ui_accessibility.publish_name(nb, 'Application views: Overview, Logs, Settings, History, Diagnostics, Toolbox')
     nb.grid(row=1, column=0, sticky="nsew")
+    ui_accessibility.keep_notebook_focus_visible(nb)
     ui["notebook"] = nb
     root.maintenance_ui = ui
     images = {}
@@ -1314,6 +1327,8 @@ def create_gui(root: ttkb.Window) -> None:
     ui["task_canvas"] = task_canvas
     console_frame = ttk.Frame(maintenance)
     console_frame.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4,0))
+    console_frame.grid_remove()  # Make room for selection until activity exists.
+    ui["console_frame"] = console_frame
     console_frame.columnconfigure(0, weight=1)
     ttk.Label(console_frame, text="LIVE ACTIVITY · SIMULATED" if TEST_MODE else "LIVE ACTIVITY", style="Caption.TLabel").grid(row=0, column=0, sticky="w")
     ttk.Button(console_frame, text="Full logs →", command=lambda: nb.select(1), bootstyle="secondary-link", padding=0).grid(row=0,column=1,sticky="e")
@@ -1530,10 +1545,12 @@ def create_gui(root: ttkb.Window) -> None:
         compact = root.winfo_height() < 760
         if ui.get('compact_layout') != compact:
             ui['compact_layout'] = compact
+            header.configure(padding=(24,10,24,6) if compact else (24,18,24,10))
             for card in metric_cards:
-                card.configure(padding=(14,6) if compact else (18,12))
+                card.configure(padding=(14,4) if compact else (18,12))
             os_label.grid_configure(pady=(4,6) if compact else (10,14))
             action.configure(padding=(16,8) if compact else (16,12))
+            run_btn.configure(padding=(16,10) if compact else (20,14))
             notice.grid_configure(pady=(0,4) if compact else (0,8))
 
     action.bind("<Configure>", resize_overview_text)
@@ -1561,7 +1578,7 @@ def create_gui(root: ttkb.Window) -> None:
     ui["log"] = UIThreadLogger(ui["events"], log_text, preview, ui)
     ttk.Button(
         log_header,
-        text="Export Report",
+        text="Export report…",
         command=lambda: export_report(log_text),
         bootstyle="secondary-outline",
     ).grid(row=0, column=1, sticky="e")

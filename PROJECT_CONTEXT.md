@@ -53,7 +53,7 @@ Commands resolve the Windows installation drive. DISM runs before SFC. Output st
 
 ## Data and network behaviour
 
-Settings and achievements are stored in `%APPDATA%\MaintenanceGoblin\config`. Task logs and exported reports are stored in `%APPDATA%\MaintenanceGoblin\logs`.
+Settings and achievements are stored in `%APPDATA%\MaintenanceGoblin\config`. Task logs are stored in `%APPDATA%\MaintenanceGoblin\logs`; GUI report exports use a user-chosen destination.
 
 The asynchronous update checker queries `uxillary/maintenance-goblin`, compares SemVer precedence, and notifies only about newer releases. Links open the official GitHub Releases page; binaries are never downloaded or executed automatically. Network failures are quiet. Remote-log delivery has been removed; report exports remain local.
 
@@ -156,6 +156,8 @@ Prioritise safety, correctness, release reliability, clear feedback, and maintai
 Real Tk regression checks exercise all themes at 1040×850 and 760×660, selection controls and simulated sessions. Multi-monitor DPI, Windows 10/11 acceptance, live UAC and successful production signing remain outstanding manual checks from M01.
 
 ## M02B live feedback
+
+Release polish (2026-12-11): Overview hides the empty console until maintenance starts and shows Stop only while working. Compact header/card/action spacing keeps the first task selector visible at the minimum 760×660 size in all three themes; the plan continues to scroll. Completed output remains visible. Notebook page changes move focus out of hidden views, History/Toolbox links focus their destination row, and History refresh preserves keyboard row focus. Logs uses a native Save As dialog with a timestamped suggested name. Log, diagnostic and history exports share the same flushed, atomic local writer. Version remains 0.3.0; existing Windows acceptance and signing gates still apply.
 
 System metrics are sampled independently every two seconds. CPU and memory charts retain at most 60 seconds (and 64 observations), with no invented history or interpolation across unavailable samples. CPU needs an initial baseline before showing a reading. Storage labels show used/free percentages and free, used and total GiB. Metrics remain genuine in simulation. No metric history is persisted.
 

@@ -2,6 +2,14 @@
 
 Updated 2026-12-03. **v0.3.0; feature freeze maintained.** Baseline M05A evidence is retained below; M05A.1 adds release-blocker fixes on source 94979c8. No framework migration, distribution-format change, real maintenance, restart, credential change, signing or publication was performed.
 
+## Source polish follow-up — 2026-12-11
+
+The source now uses a native save dialog for Logs and a shared atomic writer for log, diagnostic and history exports. View changes move keyboard focus out of hidden content; History and Toolbox links focus the destination list, and history refresh retains row focus. At 760×660, tighter spacing and hiding the empty activity console/inactive Stop control keep the first task selector visible in all three themes. Activity output stays visible after completion.
+
+A local, isolated source preview on this Windows host verified the compact idle/completed layouts, a six-task simulation, the Full logs link and native save-dialog cancellation. Simulation history was temporary and discarded on close. These checks do not establish assistive-technology semantics, DPI scaling or packaged acceptance. The executable and hash recorded below predate this source follow-up; no replacement executable was built, scanned, signed or published. All existing release blockers remain open.
+
+All **129 unit/regression tests passed**, including new export cancellation/Unicode/write-failure coverage and expanded real-Tk focus, compact layout and active/completed feedback checks. `git diff --check` passed. Existing legacy-theme deprecation warnings remain; they do not establish a current layout failure.
+
 ## Resolved blockers and evidence
 
 - **Online audit:** network access outside the sandbox succeeded. The initial installed-environment audit found six unique advisory IDs in pip 24.3.1 (duplicate entries were returned), none in runtime dependencies. Pip is not bundled in the executable. Updated/pinned the build tool to pip 26.2; the final audit of **37 installed packages found no known vulnerabilities**, and pip check passed. CI now audits installed runtime AND build dependencies. This package audit does not certify the embedded Python/Tcl runtime.
@@ -9,7 +17,7 @@ Updated 2026-12-03. **v0.3.0; feature freeze maintained.** Baseline M05A evidenc
 - **Keyboard defects:** read-only output now supports Ctrl+A and Tab/Shift+Tab traversal; profiles precede task selection in focus order; Alt+1–6 moves focus out of the hidden page. Task selectors, filters, profile/theme controls, report surfaces and the sign-in switch have descriptive Windows fallback names. Native GetWindowText verified names without changing Tk text/entry contents; this does NOT verify screen-reader semantics.
 - **Tests/build:** all **126 tests passed** (existing 122 plus four focused keyboard/naming tests); focused tests passed again after the final naming additions. All three themes, keyboard selection/traversal, fallback failure and unchanged entry contents are covered. Rebuilt one-file GUI v0.3.0; final frozen CLI six-task simulation, local log and simulation isolation passed. New accessibility module is bundled; pip is absent.
 - **Read-only providers:** outside the sandbox, this host's snapshot returned 36 findings across all four groups (32 reported, two attention, two unknown; none unavailable). No identifying values were exported. This resolves local collection availability, not coverage of other hardware/policies or a health verdict.
-- **Current artifact:** dist/MaintenanceGoblin.exe, **21,567,861 bytes**, metadata v0.3.0, **NotSigned**. SHA-256/checksum file agree:
+- **M05A.1 artifact (2026-12-03; predates source polish):** dist/MaintenanceGoblin.exe, **21,567,861 bytes**, metadata v0.3.0, **NotSigned**. SHA-256/checksum file agreed at that check:
 
       6bf63a3a3886e6e5704b82e408f7ee39ea9fb0a8484750c2aabb404d02a9573b  MaintenanceGoblin.exe
 

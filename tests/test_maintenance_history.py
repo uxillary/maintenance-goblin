@@ -353,7 +353,14 @@ class HistoryInterfaceTests(TkTestCase):
                 self.assertEqual(history.HistoryStore(False).list(),[])
                 self.assertIn('No recorded maintenance',ui['last_session_var'].get())
                 identity = view.records[0]['id']
+                root.focus_force()
+                ui['run_button'].focus_set()
                 view.open_record(identity,simulation=True)
+                root.update()
+                self.assertEqual(root.focus_get(),view.tree)
+                self.assertEqual(view.tree.focus(),identity)
+                view.refresh()
+                self.assertEqual(view.tree.focus(),identity)
                 for theme in app.THEME_CYCLE:
                     app.apply_theme(root.style,theme,root,persist=False)
                     root.geometry('760x660')

@@ -51,3 +51,26 @@ def readonly_text(widget, name):
     widget.bind('<Tab>', lambda _event: traverse())
     widget.bind('<Shift-Tab>', lambda _event: traverse(True))
     widget.bind('<ISO_Left_Tab>', lambda _event: traverse(True))
+
+
+def keep_notebook_focus_visible(notebook):
+    """Move focus out of hidden pages after links or mouse tab changes."""
+    def on_changed(_event):
+        focused = notebook.focus_get()
+        page = focused
+        while page is not None and page.master != notebook:
+            page = page.master
+        if page is not None and str(page) != notebook.select():
+            notebook.focus_set()
+    notebook.bind('<<NotebookTabChanged>>', on_changed, add='+')
+
+
+def focus_when_mapped(widget):
+    """Focus a link's destination after Tk has displayed its notebook page."""
+    if widget.winfo_ismapped():
+        widget.focus_set()
+        return
+    def on_map(_event):
+        widget.unbind('<Map>', binding)
+        widget.focus_set()
+    binding = widget.bind('<Map>', on_map, add='+')

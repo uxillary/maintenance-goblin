@@ -15,6 +15,8 @@
 - Profiles and task controls share the existing plan scroller to keep Run reachable at compact sizes. Version remains 0.3.0 for M05 acceptance.
 
 ### Fixed
+- Compact Overview keeps the first task selector visible at 760×660 in all three themes by tightening spacing and hiding the empty activity console and inactive Stop control before a run. Activity output remains available after completion.
+- Release polish: choose the Logs report destination with a native save dialog; preserve existing log and diagnostic reports if an export fails. Keep keyboard focus in the visible view after navigation, focus linked History/Toolbox rows, and retain the selected history row for keyboard navigation after refresh. Correct the source Python requirement and documentation link.
 - M05A.1: improve read-only report keyboard traversal/copying, profile focus order and focus transfer between views; publish best-effort Windows control names without claiming screen-reader compatibility. Update/pin the vulnerable local pip build tool and audit runtime plus build dependencies in CI. Version remains 0.3.0; distribution/signing format and release gates are unchanged.
 - M05A release readiness: reject tags that differ from the project version and preflight signing imports to protect existing owner certificates. Collect destroyed Tk test interpreters on the main thread to prevent worker-GC suite crashes. Public release remains blocked on the documented Windows/security/signing acceptance gates.
 - Isolated unreadable/corrupt history records, bounded record reads/writes, recovered backup-only sessions after interrupted restoration, and preserved unsupported future formats during checkpoint writes.

@@ -85,6 +85,8 @@ class FeedbackTests(TkTestCase):
                 self.assertTrue(entered.wait(1))
                 root.update()
                 self.assertEqual(ui['phase'],'working')
+                self.assertTrue(ui['console_frame'].winfo_ismapped())
+                self.assertTrue(ui['stop_button'].winfo_ismapped())
                 self.assertFalse(ui['motion'])
                 app.stop_after_current(ui)
                 self.assertTrue(ui['session_active'])

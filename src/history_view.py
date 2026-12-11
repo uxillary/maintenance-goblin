@@ -6,7 +6,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.widgets import ScrolledText
 
 import maintenance_history as history
-from ui_accessibility import publish_name, readonly_text
+from ui_accessibility import focus_when_mapped, publish_name, readonly_text
 
 
 SYMBOLS = {'successful':'✓', 'failed':'!', 'attention':'!', 'skipped':'–', 'running':'▶', 'partial':'◐'}
@@ -130,6 +130,8 @@ class HistoryView:
             'No matching sessions. Change the search or outcome filter.' if self.records else 'No sessions recorded here yet. History appears after you choose to run maintenance; there is no need to run a repair just to fill this view.')))
         if previous and any(r['id']==previous[0] for r in self.visible):
             self.tree.selection_set(previous[0])
+            self.tree.focus(previous[0])
+            self.tree.see(previous[0])
         self.show_selected()
 
     def selected(self):
@@ -156,8 +158,10 @@ class HistoryView:
         self.notebook.select(self.frame)
         if self.tree.exists(identity):
             self.tree.selection_set(identity)
+            self.tree.focus(identity)
             self.tree.see(identity)
             self.show_selected()
+        focus_when_mapped(self.tree)
 
     def export_text(self):
         record = self.selected()

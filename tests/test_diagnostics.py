@@ -204,9 +204,11 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertIn('timed out',exported)
             self.assertIn('not maintenance recommendations',exported)
             self.assertIn('successful queries do not establish',exported)
-        with patch.object(d.Path,'write_text',side_effect=PermissionError('Access denied')):
-            with self.assertRaises(PermissionError):
-                d.export_report(snapshot,'inaccessible.txt')
+            with patch('report_export.os.replace',side_effect=PermissionError('Access denied')):
+                with self.assertRaises(PermissionError):
+                    d.export_report(d.normalize({}),path)
+            self.assertEqual(path.read_text(encoding='utf-8'),exported)
+            self.assertEqual(list(Path(tmp).iterdir()),[path])
 
 
 if __name__ == '__main__':

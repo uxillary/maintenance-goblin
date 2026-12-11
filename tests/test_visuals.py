@@ -51,6 +51,11 @@ class VisualTests(TkTestCase):
                         button = ui['run_button']
                         self.assertLessEqual(button.winfo_rooty()+button.winfo_height(), root.winfo_rooty()+root.winfo_height())
                         self.assertLessEqual(button.winfo_rootx()+button.winfo_width(), root.winfo_rootx()+root.winfo_width())
+                        self.assertFalse(ui['console_frame'].winfo_ismapped())
+                        self.assertFalse(ui['stop_button'].winfo_ismapped())
+                        first_task = ui['selection_controls'][0]
+                        canvas = ui['task_canvas']
+                        self.assertLessEqual(first_task.winfo_rooty()+first_task.winfo_height(), canvas.winfo_rooty()+canvas.winfo_height())
                         self.assertEqual(len(ui['images']), 12)
                 ui['select_tasks'](False)
                 self.assertFalse(any(v.get() for v in ui['task_vars'].values()))
@@ -65,6 +70,9 @@ class VisualTests(TkTestCase):
                     root.update()
                     time.sleep(.01)
                 self.assertFalse(ui['session_active'])
+                root.update()
+                self.assertTrue(ui['console_frame'].winfo_ismapped())
+                self.assertFalse(ui['stop_button'].winfo_ismapped())
                 self.assertIn('6 successful', ui['summary_var'].get())
                 record.assert_not_called()
                 process.assert_not_called()

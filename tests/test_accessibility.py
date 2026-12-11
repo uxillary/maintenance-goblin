@@ -102,6 +102,21 @@ class AccessibilityTests(TkTestCase):
                         self.assertEqual(root.focus_get(),book)
                     book.select(0)
                     root.update()
+                    ui['run_button'].focus_set()
+                    book.select(1)  # Same path as the Overview "Full logs" link.
+                    root.update()
+                    self.assertEqual(root.focus_get(),book)
+                    ui['log_text'].focus_set()
+                    root.update()
+                    book.select(1)  # Staying on a page must preserve reading focus.
+                    root.update()
+                    self.assertEqual(root.focus_get(),ui['log_text'])
+                    ui['toolbox_view'].open_tool('events')
+                    root.update()
+                    self.assertEqual(root.focus_get(),ui['toolbox_view'].tree)
+                    self.assertEqual(ui['toolbox_view'].tree.focus(),'events')
+                    book.select(0)
+                    root.update()
                     children = ui['profile_controls'].frame.master.winfo_children()
                     self.assertEqual(children[0],ui['profile_controls'].frame)
                     for text in (ui['preview'],ui['log_text'],ui['history_view'].text,

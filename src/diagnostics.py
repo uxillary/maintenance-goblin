@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 import base64
 import json
 import os
-from pathlib import Path
 import subprocess
+from report_export import local_export
 from windows_paths import system_directory
 
 
@@ -335,4 +335,5 @@ def report(snapshot):
 
 
 def export_report(snapshot, path):
-    Path(path).write_text(report(snapshot), encoding='utf-8')
+    with local_export(path) as handle:
+        handle.write(report(snapshot))
