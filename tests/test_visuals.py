@@ -21,15 +21,20 @@ class VisualTests(TkTestCase):
         self.addCleanup(history_root.stop)
 
     def test_theme_persistence_and_simulation_isolation(self):
-        with patch.object(app, 'TEST_MODE', False), patch.object(app, 'save_json') as save, \
-             patch.dict(app.SETTINGS, {}, clear=True):
-            style = app.ttkb.Style()
-            app.apply_theme(style, 'flatly')
-            self.assertEqual(app.SETTINGS['theme'], 'flatly')
-            save.assert_called_once()
-        with patch.object(app, 'TEST_MODE', True), patch.object(app, 'save_json') as save:
-            app.apply_theme(style, 'superhero')
-            save.assert_not_called()
+        root = app.GoblinWindow(themename='superhero',iconphoto=app.ICON_PATH)
+        try:
+            style = root.style
+            with patch.object(app, 'TEST_MODE', False), patch.object(app, 'save_json') as save, \
+                 patch.dict(app.SETTINGS, {}, clear=True):
+                app.apply_theme(style, 'flatly')
+                self.assertEqual(app.SETTINGS['theme'], 'flatly')
+                save.assert_called_once()
+            with patch.object(app, 'TEST_MODE', True), patch.object(app, 'save_json') as save:
+                app.apply_theme(style, 'superhero')
+                save.assert_not_called()
+        finally:
+            root.destroy()
+            app.ttkb.Style.instance = None
 
     def test_compact_layout_themes_selection_and_simulated_run(self):
         root = app.ttkb.Window(themename='superhero')
@@ -45,7 +50,7 @@ class VisualTests(TkTestCase):
                 self.assertLess(ui['task_canvas'].yview()[0], .02)
                 for theme in app.THEME_CYCLE:
                     app.apply_theme(root.style, theme, root, persist=False)
-                    for width, height in ((1040,850), (760,660)):
+                    for width, height in ((1360,920), (1040,850), (760,660)):
                         root.geometry(f'{width}x{height}')
                         root.update()
                         button = ui['run_button']
@@ -77,6 +82,26 @@ class VisualTests(TkTestCase):
                 record.assert_not_called()
                 process.assert_not_called()
                 self.assertFalse(errors)
+        finally:
+            root.destroy()
+
+    def test_wide_session_panel_stops_reflowing_while_idle(self):
+        root = app.ttkb.Window(themename='superhero')
+        try:
+            with patch.object(app,'TEST_MODE',True), patch.object(app.updater,'check_async'):
+                app.create_gui(root)
+                root.geometry('1360x920')
+                root.update()
+                panel = root.maintenance_ui['action_frame']
+                widths = set()
+                panel.bind('<Configure>',lambda event:widths.add(event.width),add='+')
+                # Observe through timer/paint cycles, rather than asserting only
+                # widget bounds while a width-dependent wrap loop is still running.
+                deadline = time.monotonic()+.7
+                while time.monotonic()<deadline:
+                    root.update()
+                    time.sleep(.02)
+                self.assertLessEqual(len(widths),1,'Session panel repeatedly changed width while idle')
         finally:
             root.destroy()
 

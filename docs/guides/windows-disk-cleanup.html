@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free Up Disk Space in Windows: Cleanup Guide | Maintenance Goblin</title>
+  <meta name="description" content="Compare Windows temporary-file cleanup, Disk Cleanup and Storage Sense. Learn what to check before removing files and how Maintenance Goblin fits into drive care.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/windows-disk-cleanup.html">
+  <link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Free Up Disk Space in Windows: A Clearer Cleanup Plan">
+  <meta property="og:description" content="Know what takes space, choose the right cleanup tool, and review files before removing them.">
+  <meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/windows-disk-cleanup.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"Article","headline":"Free up disk space in Windows: a clearer cleanup plan","description":"Compare Windows temporary-file cleanup, Disk Cleanup and Storage Sense before removing files.","datePublished":"2026-12-14","dateModified":"2026-12-14","author":{"@type":"Person","name":"Adam Johnston","url":"https://adamj.link/"},"mainEntityOfPage":"https://uxillary.github.io/maintenance-goblin/guides/windows-disk-cleanup.html","image":"https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"},
+    {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Maintenance Goblin","item":"https://uxillary.github.io/maintenance-goblin/"},{"@type":"ListItem","position":2,"name":"Windows disk cleanup","item":"https://uxillary.github.io/maintenance-goblin/guides/windows-disk-cleanup.html"}]}
+  ]}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="Maintenance Goblin home"><img src="../img/goblin-flat.png" width="48" height="48" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></a>
+    <nav aria-label="Main navigation"><a href="../#features">The app</a><a href="../#guides">Guides</a><a href="../#download">Download</a></nav>
+  </header>
+  <main id="main">
+    <div class="article-header">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="../#guides">Guides</a> / Windows disk cleanup</nav>
+      <p class="eyebrow">02 / Storage</p>
+      <h1>Low disk space? Make room with a clear plan.</h1>
+      <p class="lede">Start by finding what uses your space. Then choose between temporary-file cleanup, Disk Cleanup and Storage Sense, with a review before deletion.</p>
+      <p class="article-meta">By Adam Johnston · Updated <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+    </div>
+    <div class="article-layout">
+      <article class="article-body">
+        <section id="start">
+          <h2>Start with storage, not a repair scan</h2>
+          <p>A nearly full drive calls for a storage review. SFC and DISM repair Windows files; they are not general disk-space cleaners. Open <strong>Settings → System → Storage</strong> to review the categories Windows reports. Save your work and keep a backup of important files before cleanup.</p>
+          <p>Check large applications, downloads and personal media alongside temporary files. If most of the space belongs to files you want to keep, moving them to suitable storage may help more than repeatedly clearing a small cache.</p>
+        </section>
+        <section id="tools">
+          <h2>Which Windows cleanup tool should you use?</h2>
+          <table><caption>Different tools offer different levels of control.</caption><thead><tr><th scope="col">Tool</th><th scope="col">Useful for</th><th scope="col">Before you run it</th></tr></thead><tbody>
+            <tr><th scope="row">Temporary-file cleanup</th><td>Removing available files from temporary locations.</td><td>Close applications and save work. Locked files may remain; temporary locations can still contain something you need.</td></tr>
+            <tr><th scope="row">Disk Cleanup</th><td>Reviewing Windows cleanup categories in a built-in dialog.</td><td>Read each category and select only what you intend to remove.</td></tr>
+            <tr><th scope="row">Storage Sense</th><td>Setting up automatic Windows storage cleanup.</td><td>Review its schedule and deletion rules, including Recycle Bin, Downloads and cloud-file options where available.</td></tr>
+          </tbody></table>
+          <p>For Windows 11, <strong>Cleanup recommendations</strong> under Storage can also help review candidates. Available categories and settings vary by Windows version and configuration. See <a href="https://support.microsoft.com/en-gb/windows/experience/storage-filemanagement/free-up-drive-space-in-windows">Microsoft's drive-space guidance</a>.</p>
+          <p class="article-note">Cleanup can permanently remove files. Deleting a previous Windows installation can remove the option to roll back to it. Review the categories rather than selecting everything by default.</p>
+        </section>
+        <section id="goblin">
+          <h2>How Maintenance Goblin helps</h2>
+          <p>The dashboard shows free capacity on your system drive. <strong>Clear Temp</strong> removes available temporary files and skips inaccessible items. <strong>Disk Cleanup</strong> opens the Windows utility, where you choose its categories. They are separate tasks, so select the work you actually want.</p>
+          <p>The upcoming v0.3 workspace adds a <strong>Storage Maintenance</strong> profile and shortcuts to Windows storage tools. This version is in testing; the public release is v0.2.0. <a href="../#screenshots">View the new dashboard preview</a> for the direction of the app.</p>
+          <p>Read the task result and retain the session report if you need to investigate a failure. Skipped or inaccessible files can explain why a cleanup does not remove everything.</p>
+        </section>
+        <section id="drive-care">
+          <h2>Cleanup, CHKDSK and optimisation are different</h2>
+          <p>Cleanup frees storage. Maintenance Goblin's <strong>Check Disk</strong> runs a read-only CHKDSK diagnostic; it does not request repairs or act as a cleanup tool. <strong>Drive Optimization</strong> asks Windows to choose the appropriate media-aware operation. Neither is a replacement for deciding which files to keep.</p>
+          <p>A full capacity bar measures used space. It does not establish whether the drive is physically healthy. If you are investigating system-file errors instead, read <a href="windows-system-file-repair.html">the SFC and DISM guide</a>.</p>
+        </section>
+        <section id="next">
+          <h2>If the drive fills up again</h2>
+          <p>Check which category is growing before repeating the same cleanup. Application caches, updates, downloads or large working files can need different responses. Use Windows Storage for a fresh breakdown and review any automatic cleanup policy you have enabled.</p>
+          <p>Microsoft's <a href="https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/manage-drive-space-with-storage-sense">Storage Sense documentation</a> explains its scope and configurable behaviour. Maintenance Goblin does not require you to enable it.</p>
+        </section>
+      </article>
+      <aside class="article-toc" aria-label="On this page"><h2>In this guide</h2><a href="#start">Where to start</a><a href="#tools">Compare cleanup tools</a><a href="#goblin">Using Maintenance Goblin</a><a href="#drive-care">Checks vs cleanup</a><a href="#next">When space fills again</a><a class="button primary" href="../#download">Get Maintenance Goblin</a></aside>
+    </div>
+    <section class="section"><p class="eyebrow">Next up</p><h2>Investigating Windows file errors?</h2><p><a href="windows-system-file-repair.html">Learn when to use SFC and DISM, and in which order.</a></p></section>
+  </main>
+  <footer><a class="brand" href="../" aria-label="Maintenance Goblin home"><img src="../img/goblin-flat.png" width="44" height="44" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></a><p>PC care, made clear.</p><nav aria-label="Footer navigation"><a href="../#guides">All guides</a><a href="https://github.com/uxillary/maintenance-goblin">Source code</a><a href="../#download">Download v0.2.0</a></nav></footer>
+</body>
+</html>

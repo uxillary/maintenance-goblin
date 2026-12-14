@@ -2,7 +2,7 @@
 
 Maintenance Goblin is a Windows 10/11 desktop utility for running legitimate built-in maintenance tools from one clear dashboard. It uses conservative defaults and explains what it runs instead of making “PC optimizer” claims.
 
-The Overview keeps your selected maintenance plan and primary action together, with live CPU, memory and storage indicators.
+The Overview is a visual dashboard with live CPU/memory charts, a measured storage ring, selectable task cards and a dedicated session panel. A persistent sidebar connects your maintenance plan, diagnostics, toolbox, history, logs and settings. Compact windows use an icon rail and keep the action below the scrolling plan.
 
 ## Features
 
@@ -96,7 +96,7 @@ Use Alt+1/2/3/4/5/6 or Ctrl+Tab to navigate Overview, Logs, Settings, History, D
 
 CPU and memory sparklines show up to one minute of genuine observations, sampled every two seconds. They build history as the app runs; missing measurements leave gaps. Storage reports used/free percentages and capacity in GiB. Simulation changes only maintenance activity; its system metrics remain real.
 
-Overview shows a compact live activity console with a Full logs link once maintenance starts. The empty console and inactive Stop control stay hidden before a run, leaving more room for the plan at compact sizes. Task symbols and text distinguish execution outcomes. A successful scan can still have findings; completion highlights results needing review rather than claiming the PC is healthy. Hover a task title, or focus its checkbox, for context about its operation and permissions.
+Overview shows a compact live activity console with a Full logs link once maintenance starts. The empty console and inactive Stop control stay hidden before a run, leaving more room for the plan at compact sizes. Tasks use a two-column card grid, with native checkboxes and outcome symbols/text. A successful scan can still have findings; completion highlights results needing review rather than claiming the PC is healthy. Hover a task title, or focus its checkbox, for context about its operation and permissions. Diagnostics' count cards describe findings in the snapshot, not a health score. On wide windows, History and Diagnostics show report details beside the list; Toolbox pairs a utility list with a guidance panel and explicit Open control.
 
 Stop after current task lets the current Windows operation finish normally and skips pending tasks. Closing during maintenance requests the same safe stop, so a long operation may delay closing. No Windows repair operation is forcibly terminated by this control.
 

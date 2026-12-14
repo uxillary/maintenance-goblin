@@ -74,6 +74,7 @@ if sys.stderr is None:  # pragma: no cover - relies on PyInstaller behaviour
 __version__ = "0.3.0"
 
 APP_NAME = "Maintenance Goblin"
+APP_USER_MODEL_ID = "Uxillary.MaintenanceGoblin"
 BASE_DIR = getattr(sys, "_MEIPASS", os.path.abspath(os.path.dirname(__file__)))
 ICON_PATH = os.path.join(BASE_DIR, "goblin.ico")
 
@@ -97,12 +98,27 @@ THEME_NAMES = {
 }
 
 
+class GoblinWindow(ttkb.Window):
+    """Keep toolkit defaults from replacing our Windows taskbar identity."""
+
+    @staticmethod
+    def _set_app_user_model_id() -> None:
+        # Window invokes this hook before creating the native Tk window.
+        if sys.platform == 'win32':
+            try:
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+            except (AttributeError, OSError):
+                pass
+
+
 def set_window_icon(window: tk.Misc) -> None:
     """Apply the application icon when the platform and Tk support it."""
 
     if not os.path.isfile(ICON_PATH):
         return
     try:
+        if isinstance(window, tk.Tk):
+            window.iconbitmap(default=ICON_PATH)
         window.iconbitmap(ICON_PATH)  # type: ignore[attr-defined]
     except (AttributeError, tk.TclError):
         # ``.ico`` window icons are Windows-specific. Packaging should still
@@ -700,7 +716,7 @@ def set_session_phase(ui, phase):
         else:
             ui["stop_button"].grid_remove()
         ui["companion_var"].set({"idle": "Goblin standing by", "working": "Goblin on duty", "finished": "Goblin finished · review results", "attention": "Goblin needs your attention", "stopped": "Goblin stopped after current task"}[phase])
-        for control in ui["selection_controls"]:
+        for control in ui["selection_controls"] + ui.get('plan_controls', []):
             control.configure(state="disabled" if phase == "working" else "normal")
         if "profile_controls" in ui:
             ui["profile_controls"].set_running(phase == "working")
@@ -754,6 +770,35 @@ def configure_readability_styles(style: ttkb.Style) -> None:
     style.configure("DashboardStatus.TLabel", foreground=fg, font=("Segoe UI", 9, "bold"))
     style.configure("Title.TLabel", foreground=fg, font=("Segoe UI", 20, "bold"))
     style.configure("success.TButton", foreground="#15220f" if style.theme_use() != "flatly" else "#ffffff", font=("Segoe UI", 10, "bold"))
+    from dashboard_widgets import tokens
+    colors = tokens(style.theme_use())
+    style.configure('tooltip.TLabel',background=surface,foreground=fg,font=('Segoe UI',9),
+                    borderwidth=1,relief='solid',bordercolor=colors['border'])
+    style.layout('Dashboard.TNotebook.Tab', [])
+    style.configure('Dashboard.TNotebook',borderwidth=0,tabmargins=0)
+    style.configure('Rail.TFrame',background=colors['rail'])
+    style.configure('RailHeading.TLabel',background=colors['rail'],foreground=fg,font=('Segoe UI Semibold',12))
+    style.configure('RailCaption.TLabel',background=colors['rail'],foreground=muted,font=('Segoe UI',8))
+    style.configure('Brand.TLabel',background=colors['rail'],foreground=accent,font=('Segoe UI',25,'bold'))
+    style.configure('Eyebrow.TLabel',foreground=muted,font=('Segoe UI',9))
+    style.configure('PageTitle.TLabel',foreground=fg,font=('Segoe UI Semibold',24))
+    style.configure('Badge.TLabel',background=colors['selected'],foreground=accent,font=('Segoe UI',9))
+    style.configure('Hero.TLabel',background=surface,foreground=fg,font=('Segoe UI Semibold',17))
+    style.configure('SurfaceHeading.TLabel',background=surface,foreground=fg,font=('Segoe UI',12,'bold'))
+    style.configure('SurfaceEyebrow.TLabel',background=surface,foreground=accent,font=('Segoe UI',8,'bold'))
+    style.configure('Metric.TLabel',background=surface,foreground=fg,font=('Segoe UI Semibold',28))
+    style.configure('Nav.TButton',background=colors['rail'],foreground=muted,borderwidth=0,
+                    bordercolor=colors['rail'],anchor='w',font=('Segoe UI',10))
+    style.map('Nav.TButton',background=[('active',surface)],foreground=[('active',fg)])
+    style.configure('NavActive.TButton',background=colors['selected'],foreground=accent,borderwidth=0,
+                    bordercolor=colors['selected'],anchor='w',font=('Segoe UI',10,'bold'))
+    style.map('NavActive.TButton',background=[('active',colors['selected'])],foreground=[('active',accent)])
+    style.configure('Treeview',rowheight=32,borderwidth=0,background=surface,fieldbackground=surface)
+    style.configure('Treeview.Heading',font=('Segoe UI',9,'bold'),padding=(10,12))
+    style.map('Treeview',background=[('selected',colors['selected'])],foreground=[('selected',fg)])
+    style.configure('Toolbox.Treeview',rowheight=48)
+    style.configure('Browse.Treeview',rowheight=40)
+    ui_visuals.soft_button_styles(style,colors)
 
 
 def apply_theme(style, name, root=None, persist=True):
@@ -818,7 +863,7 @@ def get_system_info() -> dict:
         cpu = psutil.cpu_percent(interval=None)
         if not 0 <= cpu <= 100:
             raise ValueError("Invalid CPU reading")
-        info.update(cpu=f"{cpu:.0f}%", cpu_detail="Processor load · last 60 seconds", cpu_percent=cpu)
+        info.update(cpu=f"{cpu:.0f}%", cpu_detail="Last 60 seconds", cpu_percent=cpu)
     except (OSError, RuntimeError, ValueError, TypeError):
         pass
     try:
@@ -856,6 +901,8 @@ def update_system_info(ui: Dict[str, object]) -> None:
         ui[key+"_var"].set(info[key])
         ui[key+"_detail_var"].set(info[key+"_detail"])
         ui[key+"_meter"].configure(value=value if value is not None else 0)
+        if key in ui.get('metric_rings', {}):
+            ui['metric_rings'][key].update_value(value)
         if key in ui.get("histories", {}):
             ui["histories"][key].add(now, value)
             ui["sparklines"][key].redraw()
@@ -1147,668 +1194,9 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
 
 
 def create_gui(root: ttkb.Window) -> None:
-    """Build the responsive maintenance dashboard."""
-
-    style = root.style
-    ui_accessibility.install_names(root)
-    configure_readability_styles(style)
-    root.geometry(f"1040x{min(850, root.winfo_screenheight()-100)}")
-    root.minsize(760, 660)
-    root.rowconfigure(1, weight=1)
-    root.columnconfigure(0, weight=1)
-
-    ui: Dict[str, object] = {"root": root, "events": queue.Queue(), "histories": {
-        key: live_feedback.MetricHistory() for key in ("cpu", "ram")}, "sparklines": {},
-        "motion": SETTINGS.get("activity_motion", True) and not reduced_motion(),
-        "selection_controls": [], "tooltips": [], "closed": False}
-
-    header = ttk.Frame(root, padding=(24, 18, 24, 10))
-    header.grid(row=0, column=0, sticky="ew")
-    header.columnconfigure(0, weight=1)
-    from PIL import Image, ImageTk
-    try:
-        with Image.open(ICON_PATH) as source:
-            root.brand_image = ImageTk.PhotoImage(source.convert("RGBA").resize((36, 36), Image.Resampling.LANCZOS), master=root)
-        ttk.Label(header, image=root.brand_image).grid(row=0, column=0, rowspan=2, sticky="w")
-    except OSError:
-        root.brand_image = None
-    ttk.Label(
-        header, text="Maintenance Goblin", style="Title.TLabel"
-    ).grid(row=0, column=0, sticky="w", padx=(48,0))
-    ui["companion_var"] = tk.StringVar(value="Goblin standing by")
-    companion_label = ttk.Label(header, textvariable=ui["companion_var"], style="Caption.TLabel")
-    companion_label.grid(row=1, column=1, sticky="e")
-    ttk.Label(
-        header,
-        text="A little care. A quieter goblin.",
-        style="DashboardMuted.TLabel",
-    ).grid(row=1, column=0, sticky="w", pady=(2, 0), padx=(48,0))
-    ttk.Label(
-        header,
-        text=f"v{__version__}  ·  {'Administrator' if is_admin() else 'Standard user'}",
-        style="DashboardMuted.TLabel",
-    ).grid(row=0, column=1, sticky="e")
-
-    nb = ttk.Notebook(root, padding=(18, 0, 18, 18))
-    ui_accessibility.publish_name(nb, 'Application views: Overview, Logs, Settings, History, Diagnostics, Toolbox')
-    nb.grid(row=1, column=0, sticky="nsew")
-    ui_accessibility.keep_notebook_focus_visible(nb)
-    ui["notebook"] = nb
-    root.maintenance_ui = ui
-    images = {}
-    ui["images"] = images
-    icon_labels = []
-
-    overview = ttk.Frame(nb, padding=(6, 8))
-    nb.add(overview, text="  Overview  ")
-    overview.columnconfigure(0, weight=1)
-    overview.rowconfigure(3, weight=1, minsize=0)
-
-    stats = ttk.Frame(overview)
-    stats.grid(row=0, column=0, sticky="ew")
-    for column in range(3):
-        stats.columnconfigure(column, weight=1, uniform="stats")
-
-    cards = (
-        ("CPU USAGE", "cpu_var", "cpu_detail_var", "success"),
-        ("MEMORY", "ram_var", "ram_detail_var", "success"),
-        ("SYSTEM STORAGE", "storage_var", "storage_detail_var", "success"),
-    )
-    metric_cards = []
-    for column, (title, value_key, detail_key, colour) in enumerate(cards):
-        value_var = tk.StringVar(value="—")
-        detail_var = tk.StringVar(value="Loading…")
-        ui[value_key] = value_var
-        ui[detail_key] = detail_var
-        card = ttk.Frame(stats, padding=(18, 12), style="Surface.TFrame")
-        metric_cards.append(card)
-        ttk.Label(card, text=title, style="SurfaceMuted.TLabel").pack(anchor="w", pady=(0,4))
-        card.grid(
-            row=0,
-            column=column,
-            sticky="nsew",
-            padx=(0 if column == 0 else 6, 0),
-        )
-        ttk.Label(
-            card, textvariable=value_var, style="Metric.TLabel"
-        ).pack(anchor="w")
-        ttk.Label(
-            card,
-            textvariable=detail_var,
-            style="SurfaceMuted.TLabel",
-            wraplength=245,
-            justify="left",
-        ).pack(anchor="w", pady=(4, 0))
-        meter = ttk.Progressbar(card, maximum=100, bootstyle="success", length=100)
-        meter.pack(fill="x", pady=(10,0))
-        ui[value_key.replace("_var", "_meter")] = meter
-        key = value_key.replace("_var", "")
-        if key == "storage":
-            ui["storage_split_var"] = tk.StringVar(value="Used / free capacity")
-            ttk.Label(card, textvariable=ui["storage_split_var"], style="SurfaceMuted.TLabel").pack(anchor="w", pady=(8,0))
-        if key in ui["histories"]:
-            chart = live_feedback.Sparkline(card, ui["histories"][key], background=style.colors.inputbg)
-            chart.pack(fill="x", pady=(4,0))
-            ui["sparklines"][key] = chart
-            explanation = "Actual usage sampled every 2 seconds, up to 60 seconds. Gaps indicate unavailable measurements. Not a health score."
-        else:
-            explanation = "Bar shows used capacity. Free space and used / total capacity are shown in GiB. This is not a disk health diagnostic."
-        tip = ToolTip(card, text=explanation, delay=500)
-        ui["tooltips"].append(tip)
-
-    os_var = tk.StringVar()
-    ui["os_var"] = os_var
-    os_label = ttk.Label(
-        overview,
-        textvariable=os_var,
-        style="DashboardMuted.TLabel",
-        wraplength=780,
-    )
-    os_label.grid(
-        row=1, column=0, sticky="w", pady=(10, 14)
-    )
-
-    maintenance = ttk.Frame(overview)
-    maintenance.grid(row=3, column=0, sticky="nsew")
-    maintenance.columnconfigure(0, weight=1)
-    maintenance.rowconfigure(0, weight=1)
-
-    task_canvas = tk.Canvas(
-        maintenance,
-        highlightthickness=0,
-        borderwidth=0,
-        background=style.colors.bg,
-    )
-    task_scrollbar = ttk.Scrollbar(
-        maintenance, orient="vertical", command=task_canvas.yview
-    )
-    def update_task_scrollbar(first: str, last: str) -> None:
-        task_scrollbar.set(first, last)
-        if float(first) <= 0.0 and float(last) >= 1.0:
-            task_scrollbar.grid_remove()
-        else:
-            task_scrollbar.grid()
-
-    task_canvas.configure(yscrollcommand=update_task_scrollbar)
-    task_canvas.grid(row=0, column=0, sticky="nsew")
-    task_scrollbar.grid(row=0, column=1, sticky="ns", padx=(8, 0))
-    task_list = ttk.Frame(task_canvas)
-    task_list.columnconfigure(0, weight=1)
-    task_window = task_canvas.create_window((0, 0), window=task_list, anchor="nw")
-
-    plan_header = ttk.Frame(task_list, padding=(0, 6, 0, 10))
-    plan_header.grid(row=1, column=0, sticky="ew")
-    plan_header.columnconfigure(0, weight=1)
-    ttk.Label(plan_header, text="Your maintenance plan", font=("Segoe UI", 15, "bold")).grid(row=0, column=0, sticky="w")
-    last_session_var = tk.StringVar(value="No recorded maintenance yet.")
-    ttk.Label(plan_header, textvariable=last_session_var, style="Caption.TLabel", wraplength=430).grid(row=1,column=0,sticky="w")
-    last_report = ttk.Button(plan_header, text="Last report →", state="disabled", bootstyle="secondary-link", padding=0)
-    last_report.grid(row=1,column=1,columnspan=2,sticky="e")
-
-    def resize_task_list(event: tk.Event) -> None:
-        task_canvas.itemconfigure(task_window, width=event.width)
-        task_canvas.after_idle(
-            lambda: update_task_scrollbar(*map(str, task_canvas.yview()))
-        )
-
-    def refresh_task_scrollregion(_event: tk.Event) -> None:
-        task_canvas.configure(scrollregion=task_canvas.bbox("all"))
-
-    def scroll_tasks(event: tk.Event) -> str:
-        delta = getattr(event, "delta", 0)
-        direction = -1 if delta > 0 else 1
-        steps = max(1, abs(delta) // 120)
-        # A canvas unit is only a few pixels in a compact viewport. Use a
-        # consistent distance so profiles and tasks remain practical to reach.
-        task_canvas.yview_moveto((task_canvas.canvasy(0) + direction * 48 * steps)
-                                / max(1, task_list.winfo_height()))
-        return "break"
-
-    ui["task_canvas"] = task_canvas
-    console_frame = ttk.Frame(maintenance)
-    console_frame.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4,0))
-    console_frame.grid_remove()  # Make room for selection until activity exists.
-    ui["console_frame"] = console_frame
-    console_frame.columnconfigure(0, weight=1)
-    ttk.Label(console_frame, text="LIVE ACTIVITY · SIMULATED" if TEST_MODE else "LIVE ACTIVITY", style="Caption.TLabel").grid(row=0, column=0, sticky="w")
-    ttk.Button(console_frame, text="Full logs →", command=lambda: nb.select(1), bootstyle="secondary-link", padding=0).grid(row=0,column=1,sticky="e")
-    preview = tk.Text(console_frame, height=2, font=("Cascadia Mono", 9), wrap="word", borderwidth=0, padx=8, pady=4, state="disabled", takefocus=True)
-    preview.grid(row=1, column=0, columnspan=2, sticky="ew")
-    ui_accessibility.readonly_text(preview, 'Recent maintenance activity')
-    ui["preview"] = preview
-    task_canvas.bind("<Configure>", resize_task_list)
-    task_list.bind("<Configure>", refresh_task_scrollregion)
-    task_canvas.bind("<MouseWheel>", scroll_tasks)
-
-    descriptions = {
-        "SFC Scan": "Check and repair protected Windows system files",
-        "DISM Health Restore": "Repair the Windows component store",
-        "Check Disk": "Run a read-only filesystem diagnostic",
-        "Clear Temp": "Remove available files from Windows temporary storage",
-        "Disk Cleanup": "Open the built-in Windows Disk Cleanup tool",
-        "Drive Optimization": "Let Windows choose the correct drive optimization",
-    }
-    task_vars: Dict[str, tk.BooleanVar] = {}
-    task_status_vars: Dict[str, tk.StringVar] = {}
-
-    def update_selection_summary() -> None:
-        if ui.get("session_active"):
-            return
-        selected = [label for label, var in task_vars.items() if var.get()]
-        ui["summary_var"].set(
-            f"{len(selected)} tasks selected · Estimated total: "
-            f"{estimate_total_duration(selected)}"
-        )
-        if "profile_controls" in ui:
-            ui["profile_controls"].selection_changed()
-
-    for row, task in enumerate(TASKS, start=2):
-        item = ttk.Frame(task_list, padding=(10, 9))
-        item.grid(row=row, column=0, sticky="ew")
-        item.columnconfigure(1, weight=1)
-        selected_var = tk.BooleanVar(value=not INITIAL_SELECTION or task.label in INITIAL_SELECTION)
-        status_var = tk.StringVar(value=TASK_READY_GUIDANCE[task.label])
-        task_vars[task.label] = selected_var
-        task_status_vars[task.label] = status_var
-        selector = ttk.Checkbutton(
-            item,
-            variable=selected_var,
-            command=update_selection_summary,
-            bootstyle="success",
-            takefocus=True,
-        )
-        selector.grid(row=0, column=3, rowspan=2, padx=(18, 6))
-        ui_accessibility.publish_name(selector, f'Select {task.label}')
-        task_icon = ttk.Label(item)
-        task_icon.grid(row=0, column=0, rowspan=2, padx=(0,14))
-        icon_labels.append((task_icon, ui_visuals.TASK_ICONS[task.label]))
-        title_label = ttk.Label(
-            item, text=task.label, font=("Segoe UI", 10, "bold")
-        )
-        title_label.grid(row=0, column=1, sticky="w")
-        explanation = descriptions[task.label] + ". " + ("Requests administrator access." if task.label in ADMIN_TASKS else "No application elevation required.")
-        if task.label == "Check Disk":
-            explanation += " Read-only; a successful scan may still report problems."
-        tip = ToolTip(title_label, text=explanation, delay=500)
-        ui["tooltips"].append(tip)
-        selector.bind("<FocusIn>", lambda event, tip=tip: tip.show_tip(), add="+")
-        selector.bind("<FocusOut>", lambda event, tip=tip: tip.hide_tip(), add="+")
-        ui["selection_controls"].append(selector)
-        description_label = ttk.Label(
-            item,
-            text=descriptions[task.label],
-            style="DashboardMuted.TLabel",
-            wraplength=390,
-        )
-        description_label.grid(row=1, column=1, sticky="w")
-        item.bind("<Configure>", lambda event, label=description_label: label.configure(wraplength=max(160, event.width-300)))
-        selector.bind("<FocusIn>", lambda _event, item=item: task_canvas.yview_moveto(max(0, item.winfo_y()-8) / max(1, task_list.winfo_height())), add="+")
-        task_status_label = ttk.Label(
-            item,
-            textvariable=status_var,
-            style="DashboardStatus.TLabel",
-            wraplength=175,
-            justify="right",
-        )
-        display_status = tk.StringVar(value=status_var.get())
-        task_status_label.configure(textvariable=display_status)
-        def render_status(*_args, source=status_var, target=display_status, label=task_status_label):
-            value = source.get()
-            state = value.split(" ·")[0].lower()
-            symbol = {"queued": "○", "running": "▶", "successful": "✓", "failed": "!", "skipped": "–", "indeterminate": "?"}.get(state, "○")
-            if "findings" in value:
-                state, symbol = "attention", "!"
-            bg, surface, fg, muted, accent = ui_visuals.PALETTES[style.theme_use()]
-            color = accent if state in ("running", "successful") else muted
-            if state in ("failed", "indeterminate", "attention"):
-                color = "#805100" if style.theme_use() == "flatly" else "#f1c16e"
-            label.configure(foreground=color)
-            target.set(f"{symbol} {value}")
-        status_var.trace_add("write", render_status)
-        render_status()
-        ui.setdefault("status_renderers", []).append(render_status)
-        task_status_label.grid(
-            row=0, column=2, rowspan=2, sticky="e", padx=(12, 4)
-        )
-        for scroll_widget in (
-            item,
-            selector,
-            title_label,
-            description_label,
-            task_status_label,
-        ):
-            scroll_widget.bind("<MouseWheel>", scroll_tasks)
-    def select_tasks(selected):
-        if ui.get("session_active"):
-            return
-        for variable in task_vars.values():
-            variable.set(selected)
-        update_selection_summary()
-    ttk.Button(plan_header, text="Select all", command=lambda: select_tasks(True), bootstyle="secondary-link").grid(row=0, column=1, padx=(8,0))
-    ttk.Button(plan_header, text="Deselect all", command=lambda: select_tasks(False), bootstyle="secondary-link").grid(row=0, column=2)
-    ui["select_tasks"] = select_tasks
-    ui["task_vars"] = task_vars
-    ui["task_status_vars"] = task_status_vars
-    ui["update_selection_summary"] = update_selection_summary
-
-    action = ttk.Frame(overview, padding=(16, 12), style="Surface.TFrame")
-    action.grid(row=4, column=0, sticky="ew", pady=(0, 0))
-    ui["action_frame"] = action
-    action.columnconfigure(0, weight=1)
-    status_var = tk.StringVar(
-        value="Simulation ready" if TEST_MODE else "Ready for maintenance"
-    )
-    summary_var = tk.StringVar(
-        value=f"{len(TASKS)} tasks selected · Estimated total: roughly 15–40+ min"
-    )
-    current_elapsed_var = tk.StringVar(value="No task running")
-    session_elapsed_var = tk.StringVar(value="Session elapsed: 0s")
-    ui["status_var"] = status_var
-    ui["summary_var"] = summary_var
-    ui["current_elapsed_var"] = current_elapsed_var
-    ui["session_elapsed_var"] = session_elapsed_var
-    notice_text = (
-        "SIMULATION MODE · No Windows maintenance commands will run."
-        if TEST_MODE
-        else "System repair and drive tasks ask for administrator access when needed."
-    )
-    notice = ttk.Label(
-        action,
-        text=notice_text,
-        style="SurfaceMuted.TLabel",
-        padding=(8, 4) if TEST_MODE else 0,
-        wraplength=650,
-    )
-    notice.grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
-    ttk.Label(
-        action, textvariable=status_var, style="Surface.TLabel", wraplength=470
-    ).grid(row=1, column=0, sticky="w")
-    ttk.Label(action, textvariable=summary_var, style="SurfaceMuted.TLabel", wraplength=470).grid(
-        row=2, column=0, sticky="w", pady=(2, 2)
-    )
-    activity_section = ttk.Frame(action)
-    activity_section.grid(row=3, column=0, sticky="ew", padx=(0, 18), pady=(5, 8))
-    activity_section.columnconfigure(0, weight=1)
-    ui["activity_section"] = activity_section
-    ttk.Label(
-        activity_section,
-        text="CURRENT TASK",
-        font=("Segoe UI", 8, "bold"),
-    ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 2))
-    timing = ttk.Frame(activity_section)
-    timing.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 5))
-    timing.columnconfigure(0, weight=1)
-    ttk.Label(
-        timing,
-        textvariable=current_elapsed_var,
-        style="DashboardMuted.TLabel",
-        wraplength=550,
-    ).grid(row=0, column=0, sticky="w")
-    ttk.Label(
-        timing, textvariable=session_elapsed_var, style="DashboardMuted.TLabel"
-    ).grid(row=0, column=1, sticky="e", padx=(16, 0))
-    activity = ttk.Progressbar(
-        activity_section, mode="indeterminate", bootstyle="success"
-    )
-    activity.grid(row=2, column=0, columnspan=2, sticky="ew")
-    ui["activity"] = activity
-    activity_section.grid_remove()
-    ttk.Label(
-        action,
-        text="TASKS FINISHED",
-        font=("Segoe UI", 8, "bold"),
-    ).grid(row=4, column=0, sticky="w", pady=(4, 2))
-    progress = ttk.Progressbar(
-        action, mode="determinate", bootstyle="success"
-    )
-    progress.grid(row=5, column=0, sticky="ew", padx=(0, 18))
-    ui["progress"] = progress
-    run_btn = ttk.Button(
-        action,
-        text="Run selected tasks  →",
-        command=lambda: run_selected_tasks(ui),
-        bootstyle="success",
-        padding=(20, 14),
-    )
-    run_btn.grid(row=1, column=1, rowspan=5, sticky="e")
-    ui["run_button"] = run_btn
-    stop_button = ttk.Button(action, text="Stop after current task", state="disabled",
-                             command=lambda: stop_after_current(ui), bootstyle="secondary-link", padding=(0,4))
-    stop_button.grid(row=6, column=1, sticky="e")
-    ui["stop_button"] = stop_button
-    update_selection_summary()
-
-    def resize_overview_text(event: tk.Event) -> None:
-        available = max(260, event.width - 280)
-        notice.configure(wraplength=available)
-        os_label.configure(wraplength=max(320, event.width - 24))
-        compact = root.winfo_height() < 760
-        if ui.get('compact_layout') != compact:
-            ui['compact_layout'] = compact
-            header.configure(padding=(24,10,24,6) if compact else (24,18,24,10))
-            for card in metric_cards:
-                card.configure(padding=(14,4) if compact else (18,12))
-            os_label.grid_configure(pady=(4,6) if compact else (10,14))
-            action.configure(padding=(16,8) if compact else (16,12))
-            run_btn.configure(padding=(16,10) if compact else (20,14))
-            notice.grid_configure(pady=(0,4) if compact else (0,8))
-
-    action.bind("<Configure>", resize_overview_text)
-    overview.bind("<Configure>", resize_overview_text)
-
-    log_tab = ttk.Frame(nb)
-    nb.add(log_tab, text="  Logs  ")
-    log_tab.rowconfigure(1, weight=1)
-    log_tab.columnconfigure(0, weight=1)
-    log_header = ttk.Frame(log_tab, padding=(12, 16, 12, 8))
-    log_header.grid(row=0, column=0, sticky="ew")
-    log_header.columnconfigure(0, weight=1)
-    ttk.Label(log_header, text="Command output · results · local exports", style="Caption.TLabel").grid(row=1, column=0, sticky="w", pady=(4,6))
-    ttk.Label(
-        log_header, text="Maintenance log", font=("Segoe UI", 13, "bold")
-    ).grid(row=0, column=0, sticky="w")
-    log_widget = ScrolledText(log_tab, wrap="word", font=("Cascadia Mono", 10))
-    log_widget.grid(row=1, column=0, sticky="nsew", padx=12, pady=(0, 12))
-    log_text = log_widget.text
-    log_text.configure(padx=16, pady=12)
-    log_text.insert("end", "The goblin is standing by. Command output and results will appear here.\n")
-    log_text.configure(state="disabled", takefocus=True)
-    ui_accessibility.readonly_text(log_text, 'Maintenance log output')
-    log_text.bind("<Control-a>", lambda _event: (log_text.tag_add("sel", "1.0", "end-1c"), "break")[-1])
-    ui["log"] = UIThreadLogger(ui["events"], log_text, preview, ui)
-    ttk.Button(
-        log_header,
-        text="Export report…",
-        command=lambda: export_report(log_text),
-        bootstyle="secondary-outline",
-    ).grid(row=0, column=1, sticky="e")
-
-    settings = ttk.Frame(nb, padding=24)
-    nb.add(settings, text="  Settings  ")
-    settings.columnconfigure(0, weight=1)
-    ttk.Label(
-        settings, text="Settings", font=("Segoe UI", 16, "bold")
-    ).grid(row=0, column=0, sticky="w")
-    from config_manager import LOAD_ERRORS
-    root.settings_status = tk.StringVar(value=LOAD_ERRORS.get('settings.json', 'Appearance, startup behavior, and goblin extras.'))
-    ttk.Label(
-        settings,
-        textvariable=root.settings_status,
-        wraplength=650,
-        style="DashboardMuted.TLabel",
-    ).grid(row=1, column=0, sticky="w", pady=(3, 20))
-
-    appearance = ttk.Frame(settings, padding=20, style="Surface.TFrame")
-    appearance.grid(row=2, column=0, sticky="ew", pady=(0, 12))
-    appearance.columnconfigure(0, weight=1)
-    theme_name_var = tk.StringVar(value=THEME_NAMES.get(style.theme_use(), "Theme"))
-    ttk.Label(
-        appearance, text="Application theme", font=("Segoe UI", 10, "bold")
-    ).grid(row=0, column=0, sticky="w")
-    ttk.Label(
-        appearance,
-        textvariable=theme_name_var,
-        style="DashboardMuted.TLabel",
-    ).grid(row=1, column=0, sticky="w", pady=(2, 0))
-
-    theme_selector = ttk.Combobox(appearance, textvariable=theme_name_var,
-                                  values=list(THEME_NAMES.values()), state="readonly", width=18)
-    theme_selector.grid(row=0, column=1, rowspan=2, sticky="e")
-    def choose_theme(_event=None):
-        name = next(name for name, title in THEME_NAMES.items() if title == theme_name_var.get())
-        apply_theme(style, name, root)
-    theme_selector.bind("<<ComboboxSelected>>", choose_theme)
-    ui_accessibility.publish_name(theme_selector, 'Application theme')
-    ui["theme_selector"] = theme_selector
-
-    autostart_var = tk.BooleanVar(
-        value=SETTINGS.get("autostart", False) or autostart.is_enabled()
-    )
-
-    def on_autostart() -> None:
-        if TEST_MODE:
-            return
-        try:
-            if autostart_var.get():
-                autostart.enable_autostart()
-            else:
-                autostart.disable_autostart()
-        except OSError as exc:
-            autostart_var.set(autostart.is_enabled())
-            root.settings_status.set(f'Could not change sign-in startup: {exc}')
-            return
-        SETTINGS["autostart"] = autostart_var.get()
-        persist_settings(root)
-
-    startup = ttk.Frame(settings, padding=20, style="Surface.TFrame")
-    startup.grid(row=3, column=0, sticky="ew", pady=(0, 12))
-    startup.columnconfigure(0, weight=1)
-    ttk.Label(
-        startup,
-        text="Open the dashboard when you sign in",
-        font=("Segoe UI", 10, "bold"),
-    ).grid(row=0, column=0, sticky="w")
-    startup_switch = ttk.Checkbutton(
-        startup,
-        variable=autostart_var,
-        command=on_autostart,
-        bootstyle="success-round-toggle",
-    )
-    startup_switch.grid(row=0, column=1, sticky="e")
-    ui_accessibility.publish_name(startup_switch, 'Open the dashboard when you sign in')
-
-    extras = ttk.Frame(settings, padding=20, style="Surface.TFrame")
-    extras.grid(row=4, column=0, sticky="ew")
-    extras.columnconfigure(0, weight=1)
-    ttk.Label(
-        extras, text="View unlocked achievements", font=("Segoe UI", 10, "bold")
-    ).grid(row=0, column=0, sticky="w")
-    ttk.Button(
-        extras,
-        text="Open Gallery",
-        command=lambda: achievements.show_gallery(root, ICON_PATH),
-        bootstyle="secondary-outline",
-    ).grid(row=0, column=1, sticky="e")
-
-    companion_var = tk.BooleanVar(value=SETTINGS.get("companion", True))
-    motion_var = tk.BooleanVar(value=ui["motion"])
-    def update_preferences(persist=True):
-        ui["motion"] = motion_var.get() and not reduced_motion()
-        if ui["motion"] and ui.get("session_active") and str(activity.cget("mode")) == "indeterminate":
-            start_activity(ui)
-        elif not ui["motion"]:
-            activity.stop()
-        companion_label.grid() if companion_var.get() else companion_label.grid_remove()
-        if persist and not TEST_MODE:
-            SETTINGS.update(companion=companion_var.get(), activity_motion=motion_var.get())
-            persist_settings(root)
-    ttk.Checkbutton(appearance, text="Show goblin status", variable=companion_var, command=update_preferences, bootstyle="success").grid(row=2,column=0,sticky="w",pady=(12,0))
-    ttk.Checkbutton(appearance, text="Animate activity indicator", variable=motion_var, command=update_preferences, bootstyle="success").grid(row=3,column=0,sticky="w",pady=(6,0))
-    update_preferences(persist=False)
-    ui["motion_var"] = motion_var
-    ui["update_preferences"] = update_preferences
-
-    history_view = HistoryView(nb, root, simulation=TEST_MODE)
-    ui["history_view"] = history_view
-    ui["history_store"] = history_view.store(TEST_MODE)
-    diagnostics_view = DiagnosticsView(nb, root, lambda callback: post_ui(ui, callback))
-    ui["diagnostics_view"] = diagnostics_view
-    toolbox_view = ToolboxView(nb, root, lambda callback: post_ui(ui, callback), simulation=TEST_MODE)
-    ui["toolbox_view"] = toolbox_view
-    diagnostics_view.open_toolbox = toolbox_view.open_tool
-    profiles = ProfileControls(task_list, ui, estimate_total_duration, ADMIN_TASKS,
-                               simulation=TEST_MODE, initial_selection=bool(INITIAL_SELECTION))
-    profiles.frame.lower(plan_header)  # Match keyboard traversal to the visible plan order.
-    ui["profile_controls"] = profiles
-    ui["confirm_plan"] = profiles.confirm
-    def reveal_plan_control(widget):
-        top = widget.winfo_rooty() - task_list.winfo_rooty()
-        visible_top = task_canvas.canvasy(0)
-        if top < visible_top or top + widget.winfo_height() > visible_top + task_canvas.winfo_height():
-            task_canvas.yview_moveto(max(0, top-8) / max(1, task_list.winfo_height()))
-    header_widgets = [plan_header, profiles.frame]
-    while header_widgets:
-        widget = header_widgets.pop()
-        header_widgets.extend(widget.winfo_children())
-        widget.bind("<MouseWheel>", scroll_tasks)
-        widget.bind("<FocusIn>", lambda _event, widget=widget: reveal_plan_control(widget), add="+")
-    for variable in task_vars.values():
-        variable.trace_add("write", lambda *_args: update_selection_summary())
-    def refresh_last_session():
-        try:
-            store = history_view.store(False)
-            records = [record for record in store.list() if record["status"] != "running"]
-            if records:
-                latest = records[0]
-                from history_view import date_label
-                last_session_var.set(f"Last maintenance: {date_label(latest)} · {latest['status'].replace('_', ' ')} · {maintenance_history.outcome(latest)}")
-                last_report.configure(state="normal",command=lambda: history_view.open_record(latest["id"]))
-            elif store.warnings:
-                last_session_var.set("Maintenance history unavailable. See History for details.")
-                last_report.configure(state="disabled")
-            else:
-                last_session_var.set("No recorded maintenance yet. Choose tasks when needed.")
-                last_report.configure(state="disabled")
-        except (OSError,ValueError):
-            last_session_var.set("Maintenance history unavailable. See History for details.")
-            last_report.configure(state="disabled")
-    history_view.on_change = refresh_last_session
-    def refresh_history():
-        history_view.refresh()
-    ui["refresh_history"] = refresh_history
-    ui["last_session_var"] = last_session_var
-    refresh_last_session()
-
-    def refresh_visuals():
-        for panel in (appearance, startup, extras):
-            for widget in panel.winfo_children():
-                if widget.winfo_class() == "TLabel":
-                    widget.configure(style="Surface.TLabel")
-        accent = ui_visuals.PALETTES[style.theme_use()][4]
-        for label, name in icon_labels:
-            image = ui_visuals.icon(name, accent, size=round(24 * root.winfo_fpixels("1i") / 96), master=root)
-            images[name] = image
-            label.configure(image=image)
-        for index, name in enumerate(("overview", "logs", "settings", "history", "diagnostics", "toolbox")):
-            image = ui_visuals.icon(name, accent, size=18, master=root)
-            images[name] = image
-            nb.tab(index, image=image, compound="left")
-        for chart in ui["sparklines"].values():
-            chart.configure(background=style.colors.inputbg)
-            chart.stroke = accent
-            chart.muted = ui_visuals.PALETTES[style.theme_use()][3]
-            chart.redraw()
-        for render in ui.get("status_renderers", []):
-            render()
-        history_view.refresh_theme(style)
-        diagnostics_view.refresh_theme(style)
-        toolbox_view.refresh_theme(style)
-        preview.configure(background=style.colors.inputbg, foreground=style.colors.fg,
-                          selectbackground=style.colors.selectbg, selectforeground=style.colors.selectfg)
-        log_text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
-                           insertbackground=style.colors.fg, selectbackground=style.colors.selectbg,
-                           selectforeground=style.colors.selectfg)
-    task_canvas.yview_moveto(0)
-    root.refresh_visuals = refresh_visuals
-    configure_readability_styles(style)
-    refresh_visuals()
-    ui["log_text"] = log_text
-    def navigate(index):
-        nb.select(index)
-        nb.focus_set()  # Never leave keyboard focus in a now-hidden view.
-    for index in range(6):
-        root.bind(f'<Alt-Key-{index+1}>', lambda _event, index=index: navigate(index))
-    nb.enable_traversal()
-    def teardown(event):
-        if event.widget != root:
-            return
-        ui["closed"] = True
-        diagnostics_view.close()
-        toolbox_view.close()
-        for key in ("sample_job", "events_job", "timer_job"):
-            job = ui.pop(key, None)
-            if job:
-                root.after_cancel(job)
-        while True:
-            try:
-                ui["events"].get_nowait()
-            except queue.Empty:
-                break
-        for tip in ui["tooltips"]:
-            tip.unschedule()
-            tip.hide_tip()
-    root.bind("<Destroy>", teardown, add="+")
-    root.protocol("WM_DELETE_WINDOW", lambda: close_dashboard(ui))
-    set_session_phase(ui, "idle")
-    update_system_info(ui)
-    process_ui_events(ui)
-
-    def update_cb(latest: Optional[str], notes: str, url: str) -> None:
-        if not latest:
-            return
-        post_ui(ui, lambda: show_update_dialog(ui, latest, notes, url))
-
-    updater.check_async(__version__, update_cb)
+    """Compose the dashboard around the existing maintenance engine."""
+    from dashboard import build_dashboard
+    build_dashboard(root, sys.modules[__name__])
 
 
 def main() -> None:
@@ -1900,7 +1288,8 @@ def main() -> None:
         # Simulation skips the decorative startup delay.
         if not TEST_MODE:
             show_splash()
-        root = ttkb.Window(title=APP_NAME, themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
+        root = GoblinWindow(title=APP_NAME, iconphoto=ICON_PATH,
+                            themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
         set_window_icon(root)
         create_gui(root)
         while True:

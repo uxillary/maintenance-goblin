@@ -29,13 +29,18 @@ class Sparkline(tk.Canvas):
     def redraw(self):
         self.delete("all")
         width, height = max(1, self.winfo_width()), max(1, self.winfo_height())
-        self.create_line(0, height-1, width, height-1, fill=self.muted, dash=(1,4))
+        for fraction in (.5,1):
+            self.create_line(0,height*fraction-1,width,height*fraction-1,fill=self.muted)
         if not self.history.samples:
             return
         now = self.history.samples[-1][0]
         points = []
+        background = self.winfo_rgb(self.cget('background'))
+        stroke = self.winfo_rgb(self.stroke)
+        area = '#'+''.join(f'{round((a*.91+b*.09)/257):02x}' for a,b in zip(background,stroke))
         def flush():
             if len(points) >= 4:
+                self.create_polygon(points[0],height,*points,points[-2],height,fill=area,outline='')
                 self.create_line(*points, fill=self.stroke, width=2)
             elif points:
                 x, y = points

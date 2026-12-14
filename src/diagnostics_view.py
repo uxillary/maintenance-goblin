@@ -4,10 +4,10 @@ import threading
 import tkinter as tk
 from tkinter import filedialog
 import ttkbootstrap as ttk
-from ttkbootstrap.widgets import ScrolledText
 
 import diagnostics
 from ui_accessibility import publish_name, readonly_text
+from dashboard_widgets import Panel, Inspector, EmptyState, tokens
 
 
 class DiagnosticsView:
@@ -15,53 +15,74 @@ class DiagnosticsView:
         self.notebook, self.root, self.post = notebook, root, post
         self.snapshot, self.busy, self.closed = None, False, False
         self.items = {}
-        self.frame = ttk.Frame(notebook, padding=(12,14))
+        self.frame = ttk.Frame(notebook)
         notebook.add(self.frame, text=' Diagnostics ')
         self.frame.columnconfigure(0, weight=1)
         self.frame.rowconfigure(3, weight=3)
         self.frame.rowconfigure(5, weight=2)
-        ttk.Label(self.frame, text='System & storage diagnostics', font=('Segoe UI',16,'bold')).grid(row=0, column=0, sticky='w')
-        self.intro = ttk.Label(self.frame, text='Read-only Windows findings. No scans, repairs or health score.\nSelect a finding for its source and explanation.', style='Caption.TLabel')
-        self.intro.grid(row=1, column=0, sticky='w', pady=(4,10))
+        status_strip = ttk.Frame(self.frame)
+        status_strip.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,10))
+        self.stat_panels,self.state_counts = [],{}
+        for column,(state,title) in enumerate((('reported','Reported'),('attention','Needs review'),('unknown','Unknown'),('unavailable','Unavailable'))):
+            status_strip.columnconfigure(column,weight=1,uniform='findingstates')
+            card = Panel(status_strip,padding=10)
+            card.grid(row=0,column=column,sticky='ew',padx=(0 if column==0 else 10,0))
+            self.stat_panels.append(card)
+            self.state_counts[state] = tk.StringVar(value='—')
+            ttk.Label(card.body,text=title,style='SurfaceMuted.TLabel').pack(anchor='w')
+            ttk.Label(card.body,textvariable=self.state_counts[state],style='SurfaceHeading.TLabel',font=('Segoe UI Semibold',23)).pack(anchor='w',pady=(5,0))
+        self.intro = ttk.Label(self.frame, text='Windows snapshot · Read-only', style='Caption.TLabel')
+        self.intro.grid(row=1, column=0,columnspan=2, sticky='w', pady=(4,10))
         controls = ttk.Frame(self.frame)
-        controls.grid(row=2, column=0, sticky='ew', pady=(0,10))
+        controls.grid(row=2, column=0,columnspan=2, sticky='ew', pady=(0,14))
         controls.columnconfigure(1, weight=1)
         self.group = tk.StringVar(value='All groups')
-        groups = ttk.Combobox(controls, textvariable=self.group, values=['All groups', *diagnostics.GROUPS], width=14, state='readonly')
-        groups.grid(row=0, column=0, sticky='w')
-        publish_name(groups, 'Filter diagnostic findings by group')
-        groups.bind('<<ComboboxSelected>>', lambda _event: self.render())
-        self.refresh_button = ttk.Button(controls, text='Refresh', command=self.refresh, bootstyle='secondary-outline')
+        self.groups = ttk.Combobox(controls, textvariable=self.group, values=['All groups', *diagnostics.GROUPS], width=14, state='readonly')
+        self.groups.grid(row=0, column=0, sticky='w')
+        publish_name(self.groups, 'Filter diagnostic findings by group')
+        self.groups.bind('<<ComboboxSelected>>', lambda _event: self.render())
+        self.group_tabs=ttk.Frame(controls)
+        self.group_buttons={}
+        for index,group in enumerate(['All groups',*diagnostics.GROUPS]):
+            def choose(group=group):
+                self.group.set(group)
+                self.render()
+            button=ttk.Button(self.group_tabs,text='All' if index==0 else group,command=choose,style='Filter.TButton',padding=(9,3))
+            button.grid(row=0,column=index,padx=(0,4))
+            publish_name(button,'Diagnostic group: '+group)
+            self.group_buttons[group]=button
+        self.refresh_button = ttk.Button(controls, text='Refresh', command=self.refresh, style='Quiet.TButton',padding=(12,4))
         self.refresh_button.grid(row=0, column=2, padx=(8,8))
-        self.export_button = ttk.Button(controls, text='Export report', command=self.export, state='disabled', bootstyle='secondary-outline')
+        self.export_button = ttk.Button(controls, text='Export…', command=self.export, state='disabled', style='Quiet.TButton',padding=(12,4))
         self.export_button.grid(row=0, column=3)
-        listing = ttk.Frame(self.frame)
-        listing.grid(row=3, column=0, sticky='nsew')
+        self.list_panel = Panel(self.frame,padding=14)
+        self.list_panel.grid(row=3,column=0,sticky='nsew')
+        listing = self.list_panel.body
         listing.columnconfigure(0, weight=1)
         listing.rowconfigure(0, weight=1)
-        self.tree = ttk.Treeview(listing, columns=('state','value'), show='tree headings', selectmode='browse', height=8)
-        for column, title, width in [('#0','Group / finding',220), ('state','Status',150), ('value','Windows-reported value',400)]:
+        self.tree = ttk.Treeview(listing, columns=('state','value'), show='tree headings',style='Browse.Treeview', selectmode='browse', height=8)
+        for column, title, width in [('#0','Finding',230), ('state','State',90), ('value','Value',250)]:
             self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, minwidth=90, stretch=True)
+            self.tree.column(column, width=width, minwidth=65 if column=='state' else 100, stretch=True)
         self.tree.grid(row=0, column=0, sticky='nsew')
         publish_name(self.tree, 'Diagnostic findings')
-        scroll = ttk.Scrollbar(listing, command=self.tree.yview)
+        scroll = ttk.Scrollbar(listing, command=self.tree.yview,bootstyle='secondary-round')
         scroll.grid(row=0, column=1, sticky='ns')
         self.tree.configure(yscrollcommand=scroll.set)
         self.tree.bind('<<TreeviewSelect>>', lambda _event: self.show_selected())
+        self.empty=EmptyState(listing,'diagnostics','Your Windows snapshot','Findings appear after collection.')
+        self.empty.place(relx=.5,rely=.5,anchor='center')
         self.message = tk.StringVar(value='Not collected yet. Open Diagnostics or choose Refresh.')
         self.message_label = ttk.Label(self.frame, textvariable=self.message, style='Caption.TLabel')
         self.message_label.grid(row=4, column=0, sticky='w', pady=8)
-        details = ScrolledText(self.frame, wrap='word', font=('Segoe UI',10), height=6)
-        details.grid(row=5, column=0, sticky='nsew')
-        self.text = details.text
-        self.text.configure(state='disabled', padx=12, pady=8)
-        self.text.bind('<Control-a>', self.select_all)
+        self.detail_panel = Inspector(self.frame,'Finding details','diagnostics')
+        self.detail_panel.grid(row=5,column=0,sticky='nsew')
+        self.text = self.detail_panel.text
         readonly_text(self.text, 'Selected diagnostic finding, explanation and source')
-        self.tool_button = ttk.Button(self.frame,text='Related Windows tool →',state='disabled',command=self.related_tool,bootstyle='secondary-link',padding=0)
-        self.tool_button.grid(row=6,column=0,sticky='w',pady=(4,0))
-        self.footer = ttk.Label(self.frame, text='Findings describe this snapshot. Maintenance tasks remain a separate, explicit choice on Overview.\nData stays in memory until refreshed or closed; Export saves a local text report.', style='Caption.TLabel')
-        self.footer.grid(row=7, column=0, sticky='w', pady=(10,0))
+        self.tool_button = ttk.Button(self.detail_panel.body,text='Related Windows tool →',state='disabled',command=self.related_tool,style='Quiet.TButton',padding=(10,0))
+        self.tool_button.grid(row=3,column=0,columnspan=3,sticky='ew',pady=(10,0))
+        self.footer = ttk.Label(self.frame, text='Snapshot only · Refresh for current information · Export saves a local report.', style='Caption.TLabel')
+        self.footer.grid(row=7, column=0,columnspan=2, sticky='w', pady=(10,0))
         self.frame.bind('<Configure>', self.resize)
         notebook.bind('<<NotebookTabChanged>>', self.on_selected, add='+')
         self.show_selected()
@@ -70,6 +91,24 @@ class DiagnosticsView:
         width = max(240, event.width-28)
         for label in (self.intro, self.message_label, self.footer):
             label.configure(wraplength=width)
+        wide = event.width >= 1000
+        compact=event.height<600
+        self.tree.configure(height=3 if compact else 8)
+        self.intro.grid_remove() if compact else self.intro.grid()
+        self.footer.grid_remove() if compact else self.footer.grid()
+        if event.width>=960:
+            self.groups.grid_remove()
+            self.group_tabs.grid(row=0,column=0,sticky='w')
+        else:
+            self.group_tabs.grid_remove()
+            self.groups.grid()
+        self.frame.columnconfigure(0,weight=3)
+        self.frame.columnconfigure(1,weight=2 if wide else 0)
+        self.frame.rowconfigure(3,weight=3 if wide else 2,minsize=110)
+        self.frame.rowconfigure(5,weight=0 if wide else 3,minsize=0 if wide else 190)
+        self.list_panel.grid_configure(padx=(0,18) if wide else 0)
+        self.detail_panel.grid_configure(row=3 if wide else 5,column=1 if wide else 0,rowspan=3 if wide else 1)
+        self.message_label.configure(wraplength=max(260,event.width*3//5-24) if wide else width)
 
     def select_all(self, _event):
         self.text.tag_add('sel', '1.0', 'end-1c')
@@ -104,36 +143,59 @@ class DiagnosticsView:
         self.snapshot, self.busy = snapshot, False
         self.refresh_button.configure(state='normal')
         self.export_button.configure(state='normal')
-        local = datetime.fromisoformat(snapshot.collected_at).astimezone().strftime('%d %b %Y · %H:%M:%S %Z')
-        self.message.set(f'Last collected: {local} · Snapshot only; choose Refresh for current information.')
+        local = datetime.fromisoformat(snapshot.collected_at).astimezone().strftime('%d %b · %H:%M')
+        self.message.set(f'Last collected: {local} · {len(snapshot.findings)} findings')
         self.render()
 
     def render(self):
+        selected=self.tree.selection()
+        previous=self.items.get(selected[0]) if selected else None
         self.tree.delete(*self.tree.get_children())
         self.items = {}
+        for group,button in self.group_buttons.items():
+            button.configure(style='FilterActive.TButton' if self.group.get()==group else 'Filter.TButton')
+        for state,count in self.state_counts.items():
+            count.set(str(sum(f.state==state for f in self.snapshot.findings)) if self.snapshot else '—')
         if self.snapshot:
             for group in diagnostics.GROUPS:
                 if self.group.get() not in ('All groups', group):
                     continue
-                parent = self.tree.insert('', 'end', text=group, open=True)
+                parent = self.tree.insert('', 'end', text=group, open=True,tags=('group',))
                 for finding in self.snapshot.findings:
                     if finding.group != group:
                         continue
                     identity = self.tree.insert(parent, 'end', text=finding.label,
-                        values=(f'{diagnostics.SYMBOLS[finding.state]} {diagnostics.STATES[finding.state]}', finding.value), tags=(finding.state,))
+                        values=(f"{diagnostics.SYMBOLS[finding.state]} {dict(reported='Reported',attention='Review',unknown='Unknown',unavailable='Unavailable')[finding.state]}", finding.value), tags=(finding.state,))
                     self.items[identity] = finding
+        if self.items:
+            self.empty.place_forget()
+            identity=next((key for key,value in self.items.items() if value==previous),None)
+            identity=identity or next((key for key,value in self.items.items() if value.state=='attention'),next(iter(self.items)))
+            self.tree.selection_set(identity)
+            self.tree.focus(identity)
+            self.tree.see(identity)
+        else:
+            self.empty.title_text.set('Collecting your snapshot…' if self.busy else 'Your Windows snapshot')
+            self.empty.message_text.set('Gathering read-only Windows information.' if self.busy else 'Findings appear after collection.')
+            self.empty.place(relx=.5,rely=.5,anchor='center')
         self.show_selected()
 
     def show_selected(self):
         selection = self.tree.selection()
         f = self.items.get(selection[0]) if selection else None
-        content = (f'{f.group} / {f.label}\n{diagnostics.SYMBOLS[f.state]} {diagnostics.STATES[f.state]}: {f.value}\n\n{f.detail}\n\nSource: {f.source}' if f else
-                   'Select a finding above to read its full value, source and context.\n\nReported = Windows supplied a value; it is not a system-health verdict.\n! Attention required = a specific reported condition warrants review.\n? Unknown = data does not establish the status.\n– Unavailable = the source could not supply information, including permission failures or timeouts.\n\nNo maintenance task is selected or recommended by these findings.')
+        self.detail_panel.title.set(f.label if f else 'Finding details')
+        self.detail_panel.subtitle.set(f'{f.group} · {diagnostics.SYMBOLS[f.state]} {diagnostics.STATES[f.state]}' if f else 'Select a finding to explore it.')
         self.text.configure(state='normal')
         self.text.delete('1.0','end')
-        self.text.insert('end', content)
         if f:
-            self.text.tag_add(f.state, '2.0', '2.end')
+            self.text.insert('end',f.value+'\n\n','value')
+            self.text.insert('end','What this means\n','heading')
+            self.text.insert('end',f.detail+'\n\n','attention' if f.state=='attention' else ())
+            self.text.insert('end','Source: '+f.source+'\n','code')
+            self.text.insert('end','\nWindows-reported information, not a system-health verdict.','muted')
+        else:
+            self.text.insert('end','A clearer view of Windows.\n','heading')
+            self.text.insert('end','Select a finding for its full value, explanation and source.\n\nRead-only. Nothing changes on your PC.','muted')
         self.text.configure(state='disabled')
         self.related_key = None
         if f:
@@ -166,9 +228,11 @@ class DiagnosticsView:
     def refresh_theme(self, style):
         warning = '#805100' if style.theme_use() == 'flatly' else '#f1c16e'
         self.tree.tag_configure('attention', foreground=warning)
-        self.text.tag_configure('attention', foreground=warning)
-        self.text.configure(background=style.colors.inputbg, foreground=style.colors.fg,
-                            selectbackground=style.colors.selectbg, selectforeground=style.colors.selectfg)
+        self.tree.tag_configure('group',font=('Segoe UI Semibold',10),foreground=tokens(style.theme_use())['muted'])
+        self.detail_panel.refresh_theme(style)
+        self.empty.refresh_theme(style)
+        for panel in [self.list_panel,self.detail_panel,*self.stat_panels]:
+            panel.repaint()
 
     def close(self):
         # Workers only post through the host queue, whose teardown drops callbacks.

@@ -2,6 +2,22 @@
 
 Updated 2026-12-03. **v0.3.0; feature freeze maintained.** Baseline M05A evidence is retained below; M05A.1 adds release-blocker fixes on source 94979c8. No framework migration, distribution-format change, real maintenance, restart, credential change, signing or publication was performed.
 
+## Local redesign test build — 2026-12-14
+
+Rebuilt `dist/MaintenanceGoblin.exe` from the current redesign checkout using Python 3.13.1 and PyInstaller 6.22.3. This unsigned v0.3.0 test artifact is 22,263,366 bytes, SHA256 `6456f7b4c6a163d61b931b1b9d427dea622fe4e8e07f560825e753aec33a1801`; its checksum file is alongside the executable. Older artifact hashes and scans below apply only to their original binaries.
+
+All 130 automated tests passed. The frozen executable completed all six simulated tasks and exported a report using an isolated application-data directory; genuine history remained untouched. The packaged mascot and dashboard modules were verified in the archive. The executable was opened in simulation mode for owner testing; final desktop capture did not establish fresh visual acceptance. No signing, real maintenance or public application release was performed. Existing manual Windows, accessibility, DPI, UAC and signing acceptance remains open.
+
+The separately authorized website update was published to `main` as `b654a80530f6e8d4cacfb637e7b56c7ce6c39500`. GitHub Pages run `49184560906` succeeded, and live HTML, CSS, mascot and favicon matched the local website files. The published commit contains only those four website paths.
+
+### Wordmark and Windows icon follow-up — 2026-12-14
+
+The sidebar now pairs the mascot with a compact two-line wordmark. `GoblinWindow` supplies `Uxillary.MaintenanceGoblin` before native window creation, replacing ttkbootstrap's taskbar identity, and passes the bundled ICO at construction. The rebuilt unsigned v0.3.0 executable is 22,264,973 bytes, SHA256 `72022e5427cc655cd252aad0e0868d1d2ef1eecdbba941e977eb6e5478ef4a94`; this supersedes the earlier December 14 artifact above.
+
+A broad regression run exposed two failing startup tests after the window class changed: outdated constructor mocks opened real empty windows and waited for them to close. All startup/trust constructor mocks now target `GoblinWindow`, with a regression asserting the taskbar identity. The 30 startup, trust and permission checks pass; the full GUI suite was not repeated after that correction. The newly frozen executable completed six simulated tasks and exported its report using isolated application data. Desktop inspection verified a single rebuilt dashboard window with the goblin title-bar icon and balanced sidebar. Remaining release acceptance is unchanged.
+
+Fresh Overview and History screenshots show the rebuilt app in simulation mode, with an isolated simulated session rather than genuine maintenance history. Website-only commit `7d85e0b3cf5dbf0fbae949471ef70f9fc72c32a3` publishes those previews, matching website wordmarks, two linked Windows guides and sitemap updates. Every preview is explicitly labelled v0.3 testing; the public application download stays v0.2.0.
+
 ## Source polish follow-up — 2026-12-11
 
 The source now uses a native save dialog for Logs and a shared atomic writer for log, diagnostic and history exports. View changes move keyboard focus out of hidden content; History and Toolbox links focus the destination list, and history refresh retains row focus. At 760×660, tighter spacing and hiding the empty activity console/inactive Stop control keep the first task selector visible in all three themes. Activity output stays visible after completion.

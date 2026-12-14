@@ -20,6 +20,7 @@ rem unrelated contents of build/dist. PyInstaller handles its own clean cache.
   --name "MaintenanceGoblin" ^
   --icon "%ICON%" ^
   --add-data "%ICON%;." ^
+  --add-data "%~dp0src\assets;assets" ^
   --version-file "%VERFILE%" ^
   --noconfirm ^
   --clean ^

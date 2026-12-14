@@ -64,7 +64,7 @@ class TrustTests(unittest.TestCase):
         with patch.object(sys, 'argv', ['maintenance_goblin.py']), \
              patch.object(app, 'request_elevation') as elevate, \
              patch.object(app, 'show_splash'), patch.object(app, 'create_gui'), \
-             patch.object(app.ttkb, 'Window'), patch.object(app.os, 'makedirs'), \
+             patch.object(app, 'GoblinWindow'), patch.object(app.os, 'makedirs'), \
              patch.object(app.autostart, 'is_enabled', return_value=False):
             app.main()
         elevate.assert_not_called()
@@ -95,7 +95,7 @@ class TrustTests(unittest.TestCase):
         with patch.object(sys, 'argv', ['maintenance_goblin.py', '--startup', '--silent', '--cli', '--test']), \
              patch.object(app, 'run_tasks_cli') as cli, patch.object(app, 'run_tasks_silent') as silent, \
              patch.object(app, 'request_elevation') as elevate, patch.object(app, 'create_gui'), \
-             patch.object(app.ttkb, 'Window'), patch.object(app.os, 'makedirs'):
+             patch.object(app, 'GoblinWindow'), patch.object(app.os, 'makedirs'):
             app.main()
         cli.assert_not_called()
         silent.assert_not_called()

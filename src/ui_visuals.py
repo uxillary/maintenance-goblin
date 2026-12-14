@@ -1,12 +1,55 @@
 """Maintenance Goblin visual primitives. Original artwork, MIT (see LICENSE)."""
 from PIL import Image, ImageDraw, ImageTk
+from pathlib import Path
+import sys
 from ttkbootstrap.themes.standard import STANDARD_THEMES
 
 PALETTES = {
-    "superhero": ("#191f27", "#242d38", "#eef2f6", "#aab8c8", "#8dc76a"),
-    "darkly": ("#191b1e", "#272a2f", "#f0f2f4", "#b4bbc5", "#99ce77"),
-    "flatly": ("#f3f5f7", "#ffffff", "#202a35", "#536273", "#376622"),
+    "superhero": ("#141c20", "#1d282d", "#e7eeeb", "#acbcbf", "#b2d79c"),
+    "darkly": ("#191e20", "#242c2e", "#e9edeb", "#b0bcb8", "#b8d5a5"),
+    "flatly": ("#f3f6f3", "#ffffff", "#24332d", "#53695f", "#3d692c"),
 }
+
+
+def brand_art(size, master):
+    """Load the bundled, transparent brand illustration at the display size."""
+    base = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
+    try:
+        with Image.open(base / 'assets' / 'goblin-emblem-v1.png') as source:
+            return ImageTk.PhotoImage(source.convert('RGBA').resize((size,size),Image.Resampling.LANCZOS),master=master)
+    except OSError:
+        return None
+
+
+def soft_button_styles(style, colors):
+    """Rounded native button surfaces, including a visible keyboard-focus edge."""
+    if not hasattr(style,'_goblin_button_images'):
+        style._goblin_button_images = {}
+    theme = style.theme_use()
+    for name,fill,outer,foreground in (
+        ('Nav',colors['rail'],colors['rail'],colors['muted']),
+        ('NavActive',colors['selected'],colors['rail'],colors['accent']),
+        ('Primary',colors['accent'],colors['surface'],'#182719' if theme!='flatly' else '#ffffff'),
+        ('Quiet',colors['surface'],colors['surface'],colors['fg']),
+        ('Filter',colors['bg'],colors['bg'],colors['muted']),
+        ('FilterActive',colors['selected'],colors['bg'],colors['accent']),
+    ):
+        element='Goblin.'+name+'.surface'
+        if element not in style.element_names():
+            images=[]
+            for state in ('normal','active','focus'):
+                canvas=Image.new('RGB',(144,144),outer)
+                draw=ImageDraw.Draw(canvas)
+                color = colors['selected'] if state=='active' and name in ('Nav','Quiet') else fill
+                edge = colors['accent'] if state=='focus' else colors['border'] if name=='Quiet' else color
+                draw.rounded_rectangle((1,1,142,142),radius=33,fill=color,outline=edge,width=3)
+                images.append(ImageTk.PhotoImage(canvas.resize((48,48),Image.Resampling.LANCZOS),master=style.master))
+            style._goblin_button_images[(theme,name)]=images
+            style.element_create(element,'image',images[0],('focus',images[2]),('active',images[1]),border=12,sticky='nsew')
+        style.layout(name+'.TButton',[(element,dict(sticky='nsew',children=[('Button.padding',dict(sticky='nsew',children=[('Button.label',dict(sticky='nsew'))]))]))])
+        style.configure(name+'.TButton',foreground=foreground,background=fill,
+                        font=('Segoe UI Semibold',10),anchor='w' if name.startswith('Nav') else 'center')
+        style.map(name+'.TButton',foreground=[('disabled',colors['muted']),('!disabled',foreground)])
 
 
 def install_palettes():

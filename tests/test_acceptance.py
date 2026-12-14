@@ -98,7 +98,7 @@ class SecurityAcceptanceTests(unittest.TestCase):
              patch.object(app,'DashboardLock'), \
              patch.object(app.autostart,'enable_autostart',side_effect=PermissionError('Access denied')), \
              patch.object(app,'show_splash'), patch.object(app,'create_gui') as create, \
-             patch.object(app.ttkb,'Window'),patch.object(app.os,'makedirs'):
+             patch.object(app,'GoblinWindow'),patch.object(app.os,'makedirs'):
             app.main()
         create.assert_called_once()
 
@@ -112,7 +112,7 @@ class SecurityAcceptanceTests(unittest.TestCase):
 
     def test_unwritable_appdata_still_opens_dashboard(self):
         with patch.object(sys,'argv',['maintenance_goblin.py','--test']),patch.object(app,'DashboardLock'), \
-             patch.object(app,'create_gui') as create,patch.object(app.ttkb,'Window'), \
+             patch.object(app,'create_gui') as create,patch.object(app,'GoblinWindow'), \
              patch.object(app.os,'makedirs',side_effect=PermissionError('Access denied')):
             app.main()
         create.assert_called_once()

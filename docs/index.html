@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Maintenance Goblin | Open-Source Windows Maintenance Utility</title>
+  <title>Free Windows Maintenance App | Maintenance Goblin</title>
   <meta name="description" content="Maintenance Goblin is a free, open-source Windows 10 and 11 maintenance utility with a friendly GUI for SFC, DISM, CHKDSK, cleanup, and drive optimisation.">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#111a24">
+  <meta name="theme-color" content="#141c20">
   <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/">
-  <meta property="og:title" content="Maintenance Goblin | Open-Source Windows Maintenance Utility">
+  <meta property="og:title" content="Free Windows Maintenance App | Maintenance Goblin">
   <meta property="og:description" content="A friendly Windows 10 and 11 utility for SFC, DISM, CHKDSK, cleanup, and drive optimisation—with conservative defaults and no miracle claims.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/">
   <meta property="og:site_name" content="Maintenance Goblin">
   <meta property="og:locale" content="en_GB">
-  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/ui1.png">
+  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="956">
-  <meta property="og:image:height" content="748">
-  <meta property="og:image:alt" content="Maintenance Goblin overview dashboard showing Windows maintenance tasks and system information">
+  <meta property="og:image:width" content="1254">
+  <meta property="og:image:height" content="1254">
+  <meta property="og:image:alt" content="Maintenance Goblin flat green mascot">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Maintenance Goblin | Open-Source Windows Maintenance Utility">
+  <meta name="twitter:title" content="Free Windows Maintenance App | Maintenance Goblin">
   <meta name="twitter:description" content="A friendly Windows 10 and 11 utility for SFC, DISM, CHKDSK, cleanup, and drive optimisation—with conservative defaults and no miracle claims.">
-  <meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/ui1.png">
-  <meta name="twitter:image:alt" content="Maintenance Goblin overview dashboard showing Windows maintenance tasks and system information">
-  <link rel="icon" href="img/goblin.ico" type="image/x-icon" sizes="256x256">
+  <meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta name="twitter:image:alt" content="Maintenance Goblin flat green mascot">
+  <link rel="icon" href="img/goblin.ico?v=3" type="image/x-icon" sizes="16x16 32x32 48x48 256x256">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="styles.css">
   <script type="application/ld+json">
@@ -50,7 +50,7 @@
         "url": "https://uxillary.github.io/maintenance-goblin/",
         "downloadUrl": "https://github.com/uxillary/maintenance-goblin/releases/latest",
         "releaseNotes": "https://github.com/uxillary/maintenance-goblin/blob/HEAD/CHANGELOG.md",
-        "image": "https://uxillary.github.io/maintenance-goblin/img/ui1.png",
+        "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png",
         "softwareHelp": "https://github.com/uxillary/maintenance-goblin/blob/HEAD/README.md",
         "license": "https://github.com/uxillary/maintenance-goblin/blob/HEAD/LICENSE",
         "author": { "@id": "https://uxillary.github.io/maintenance-goblin/#author" }
@@ -85,12 +85,13 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="#top" aria-label="Maintenance Goblin home">
-      <img src="img/goblin.ico" width="40" height="40" alt="">
-      <span>Maintenance Goblin</span>
+      <img src="img/goblin-flat.png" width="48" height="48" alt="">
+      <span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span>
     </a>
     <nav aria-label="Main navigation">
       <a href="#features"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>Features</a>
       <a href="#screenshots"><i class="fa-solid fa-images" aria-hidden="true"></i>Screenshots</a>
+      <a href="#guides"><i class="fa-solid fa-book-open" aria-hidden="true"></i>Guides</a>
       <a href="#safety"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i>Safety</a>
       <a href="#faq"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>FAQ</a>
       <a href="#download"><i class="fa-solid fa-download" aria-hidden="true"></i>Download</a>
@@ -100,29 +101,30 @@
   <main id="main">
     <section class="hero" id="top">
       <div class="hero-copy">
-        <p class="eyebrow">Windows maintenance, without the nonsense</p>
-        <h1>A friendlier way to care for your PC.</h1>
-        <p class="lede">Maintenance Goblin is an open-source Windows maintenance utility that puts trusted system repair and cleanup tools behind one approachable dashboard—with conservative defaults and no miracle claims.</p>
+        <p class="eyebrow">Free &amp; open source · Windows 10 &amp; 11</p>
+        <h1>Windows care.<br><span>Clearly.</span></h1>
+        <p class="lede">Your PC, in focus. A Windows maintenance dashboard for system repair, drive checks and cleanup—with trusted tools and clear feedback.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/uxillary/maintenance-goblin/releases/latest"><i class="fa-solid fa-download" aria-hidden="true"></i> Download Latest Release</a>
+          <a class="button primary" href="https://github.com/uxillary/maintenance-goblin/releases/latest"><i class="fa-solid fa-download" aria-hidden="true"></i> Get v0.2.0 for Windows</a>
           <a class="button secondary" href="https://github.com/uxillary/maintenance-goblin"><i class="fa-brands fa-github" aria-hidden="true"></i> View on GitHub</a>
         </div>
         <p class="platform"><i class="fa-brands fa-windows platform-icon" aria-hidden="true"></i><span class="platform-item">Windows 10 &amp; 11</span><span class="platform-separator" aria-hidden="true">·</span><span class="platform-item">Standalone <code>.exe</code></span><span class="platform-separator" aria-hidden="true">·</span><span class="platform-item">No Python required</span></p>
       </div>
-      <div class="hero-mark" aria-hidden="true">
-        <div class="logo-glow"></div>
-        <img src="img/goblin.ico" width="160" height="160" alt="">
-        <span class="status-pill"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Ready when you are</span>
+      <div class="product-preview">
+        <div class="preview-heading"><span class="preview-dot" aria-hidden="true"></span><strong>A clearer workspace</strong><span>v0.3 preview</span></div>
+        <a href="#screenshots" aria-label="Explore screenshots of the upcoming Maintenance Goblin dashboard"><img src="img/dashboard-preview.png" width="1362" height="954" fetchpriority="high" alt="Maintenance Goblin v0.3 preview: live CPU, memory and storage cards above a visual maintenance plan, shown in simulation mode"></a>
+        <div class="preview-features"><span>Live metrics</span><span>Clear task plans</span><span>Local reports</span></div>
+        <p class="preview-note">The redesigned v0.3 app is in testing. The public download is v0.2.0.</p>
       </div>
     </section>
 
     <section class="section intro" aria-labelledby="overview-title">
       <div>
-        <p class="eyebrow">The honest optimiser</p>
+        <p class="eyebrow">Built around Windows</p>
         <h2 id="overview-title">Built for maintenance, not magic.</h2>
       </div>
       <div class="intro-copy">
-        <p>Maintenance Goblin is a friendly SFC GUI, DISM GUI, CHKDSK diagnostic tool, and Windows cleanup utility in one. It provides an interface for legitimate tools already built into or trusted by Windows, plus careful temporary-file cleanup.</p>
+        <p>Run System File Checker (SFC), DISM, read-only CHKDSK and Windows cleanup from one interface. See what is running, read the result and keep a local report.</p>
         <p>It exists to make routine system care easier to understand. The project is transparent and open source, with no registry cleaner, fake health score, “RAM booster,” advertising, or bundled software.</p>
       </div>
     </section>
@@ -147,15 +149,16 @@
       <div class="section-heading">
         <p class="eyebrow">A look inside</p>
         <h2 id="screenshots-title">Everything in its place.</h2>
+        <p>Real screenshots of the upcoming v0.3 dashboard in simulation mode. This redesign is in testing and is not yet included in the v0.2.0 download.</p>
       </div>
       <div class="screenshots">
         <figure>
-          <a href="img/ui1.png" aria-label="View the full-size Overview dashboard screenshot"><img src="img/ui1.png" width="956" height="748" loading="lazy" decoding="async" alt="Maintenance Goblin Overview dashboard with Windows system statistics, selectable maintenance tasks, and progress controls"></a>
-          <figcaption><strong><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Overview</strong><span>System stats, maintenance plan, and progress in one view.</span></figcaption>
+          <a href="img/dashboard-preview.png" aria-label="View the full-size v0.3 Overview preview"><img src="img/dashboard-preview.png" width="1362" height="954" loading="lazy" decoding="async" alt="Upcoming Maintenance Goblin dashboard with CPU and memory charts, system drive capacity, task cards and session controls in simulation mode"></a>
+          <figcaption><strong><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Overview · v0.3 preview</strong><span>Measured stats, a visual plan and one clear next step.</span></figcaption>
         </figure>
         <figure>
-          <a href="img/ui2.png" aria-label="View the full-size Logs screenshot"><img src="img/ui2.png" width="954" height="862" loading="lazy" decoding="async" alt="Maintenance Goblin Logs view with timestamped command output and report export controls"></a>
-          <figcaption><strong><i class="fa-solid fa-terminal" aria-hidden="true"></i>Logs</strong><span>Readable live output with one-click report export.</span></figcaption>
+          <a href="img/history-preview.png" aria-label="View the full-size v0.3 History preview"><img src="img/history-preview.png" width="1362" height="954" loading="lazy" decoding="async" alt="Upcoming Maintenance Goblin history workspace showing a simulated session, task outcomes, report details and export controls"></a>
+          <figcaption><strong><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>History · v0.3 preview</strong><span>Searchable sessions and inspectable results. Sample shown is simulated.</span></figcaption>
         </figure>
       </div>
     </section>
@@ -179,6 +182,18 @@
           <summary><i class="fa-solid fa-user-shield" aria-hidden="true"></i>Cleanup and administrator access</summary>
           <p>Temporary-file cleanup skips locked or inaccessible items, while Disk Cleanup opens the built-in Windows utility. The dashboard opens without elevation. System repair and drive-maintenance tasks request administrator permission on Run; cancelling starts no tasks.</p>
         </details>
+      </div>
+    </section>
+
+    <section class="section" id="guides" aria-labelledby="guides-title">
+      <div class="section-heading">
+        <p class="eyebrow">Understand the tools</p>
+        <h2 id="guides-title">A little clarity goes a long way.</h2>
+        <p>Practical Windows guides: what to run, what it changes and how to read the result.</p>
+      </div>
+      <div class="guide-grid">
+        <a class="guide-card" href="guides/windows-system-file-repair.html"><span class="guide-symbol" aria-hidden="true">01 / REPAIR</span><h3>SFC vs DISM: which should you run?</h3><p>Understand the two repair tools, their order and what their results mean.</p><span class="guide-link">Read the repair guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/windows-disk-cleanup.html"><span class="guide-symbol" aria-hidden="true">02 / STORAGE</span><h3>Low disk space? Start with a clear plan.</h3><p>Compare temporary-file cleanup, Disk Cleanup and Storage Sense before removing files.</p><span class="guide-link">Read the cleanup guide <span aria-hidden="true">↗</span></span></a>
       </div>
     </section>
 
@@ -278,8 +293,8 @@
   </main>
 
   <footer>
-    <div class="footer-brand"><img src="img/goblin.ico" width="32" height="32" alt=""><strong>Maintenance Goblin</strong></div>
-    <p>Friendly tools for a healthier Windows PC.</p>
+    <div class="footer-brand"><img src="img/goblin-flat.png" width="44" height="44" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></div>
+    <p>PC care, made clear.</p>
     <nav aria-label="Footer navigation">
       <a href="https://github.com/uxillary/maintenance-goblin/releases/latest">v0.2.0</a>
       <a href="https://github.com/uxillary/maintenance-goblin/blob/HEAD/LICENSE">MIT License</a>

@@ -39,13 +39,15 @@ class StartupTests(unittest.TestCase):
         with (
             patch.object(sys, "argv", ["maintenance_goblin.py", "--test"]),
             patch.object(app, "show_splash") as show_splash,
-            patch.object(app.ttkb, "Window", return_value=root),
+            patch.object(app, "GoblinWindow", return_value=root) as window,
             patch.object(app, "create_gui") as create_gui,
             patch.object(app.os, "makedirs"),
         ):
             app.main()
 
         show_splash.assert_not_called()
+        window.assert_called_once()
+        self.assertEqual(window.call_args.kwargs['iconphoto'], app.ICON_PATH)
         root.iconbitmap.assert_called_once_with(app.ICON_PATH)
         create_gui.assert_called_once_with(root)
         root.mainloop.assert_called_once_with()
@@ -55,13 +57,20 @@ class StartupTests(unittest.TestCase):
         root.mainloop.side_effect = KeyboardInterrupt
         with (
             patch.object(sys, "argv", ["maintenance_goblin.py", "--test"]),
-            patch.object(app.ttkb, "Window", return_value=root),
+            patch.object(app, "GoblinWindow", return_value=root),
             patch.object(app, "create_gui"),
             patch.object(app.os, "makedirs"),
         ):
             app.main()
 
         root.destroy.assert_called_once_with()
+
+    def test_windows_taskbar_identity_belongs_to_goblin(self) -> None:
+        with patch.object(app.sys, 'platform', 'win32'), \
+             patch.object(app.ctypes, 'windll', create=True) as libraries:
+            app.GoblinWindow._set_app_user_model_id()
+        libraries.shell32.SetCurrentProcessExplicitAppUserModelID.assert_called_once_with(
+            'Uxillary.MaintenanceGoblin')
 
 
 if __name__ == "__main__":

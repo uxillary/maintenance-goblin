@@ -81,7 +81,12 @@ class DiagnosticsViewTests(TkTestCase):
                 for size in ('1040x850','760x660'):
                     root.geometry(size)
                     root.update()
-                    for control in (view.refresh_button,view.export_button,view.footer,view.text):
+                    controls=(view.refresh_button,view.export_button,view.text)
+                    if view.footer.winfo_ismapped():
+                        controls+= (view.footer,)
+                    self.assertTrue(view.text.winfo_ismapped())
+                    self.assertGreater(view.text.winfo_height(),40)
+                    for control in controls:
                         self.assertLessEqual(control.winfo_rootx()+control.winfo_width(),root.winfo_rootx()+root.winfo_width())
                         self.assertLessEqual(control.winfo_rooty()+control.winfo_height(),root.winfo_rooty()+root.winfo_height())
             view.group.set('Storage')

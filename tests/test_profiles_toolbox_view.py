@@ -222,12 +222,16 @@ class ProfilesToolboxViewTests(TkTestCase):
                 root.update()
                 ui['task_canvas'].event_generate('<MouseWheel>',delta=-360)
                 root.update()
-                self.assertGreater(ui['task_canvas'].canvasy(0),100)
+                canvas = ui['task_canvas']
+                content_height = canvas.bbox('all')[3]
+                if content_height > canvas.winfo_height():
+                    self.assertGreater(canvas.canvasy(0),0)
                 last_task = ui['selection_controls'][-1]
                 last_task.focus_force()
                 root.update()
                 canvas = ui['task_canvas']
-                self.assertGreater(canvas.yview()[0],0)
+                if content_height > canvas.winfo_height():
+                    self.assertGreater(canvas.yview()[0],0)
                 self.assertGreaterEqual(last_task.winfo_rooty(),canvas.winfo_rooty())
                 self.assertLessEqual(last_task.winfo_rooty()+last_task.winfo_height(),canvas.winfo_rooty()+canvas.winfo_height())
                 ui['profile_controls'].selector.focus_force()
