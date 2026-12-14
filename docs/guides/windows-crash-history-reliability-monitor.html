@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows Crash History: Use Reliability Monitor | Maintenance Goblin</title>
+  <meta name="description" content="Find Windows crash history in Reliability Monitor, read technical details and match events to the problem before choosing app, driver or Windows repair steps.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/windows-crash-history-reliability-monitor.html">
+  <link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Windows Crash History: Use Reliability Monitor">
+  <meta property="og:description" content="Find Windows crash history in Reliability Monitor, read technical details and match events to the problem before choosing app, driver or Windows repair steps.">
+  <meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/windows-crash-history-reliability-monitor.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Windows Crash History: Use Reliability Monitor">
+  <meta name="twitter:description" content="Find Windows crash history in Reliability Monitor, read technical details and match events to the problem before choosing app, driver or Windows repair steps.">
+  <meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Windows Crash History: Use Reliability Monitor",
+      "description": "Find Windows crash history in Reliability Monitor, read technical details and match events to the problem before choosing app, driver or Windows repair steps.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/windows-crash-history-reliability-monitor.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Crash history",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/windows-crash-history-reliability-monitor.html"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+    <nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
+  </header>
+  <main id="main">
+    <div class="article-header">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / Crash history</nav>
+      <p class="eyebrow">Windows 10 &amp; 11 / Crash history</p>
+      <h1>Windows Crash History: Use Reliability Monitor</h1>
+      <p class="lede">Open Reliability Monitor, select the day of the crash and read the matching event details. The time and application name are investigation clues, not proof of the root cause.</p>
+      <p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+      <div class="answer-grid">
+<div class="answer-card">
+<span class="guide-symbol">01 / When</span>
+<h2>Note the time</h2>
+<p>Record what you were doing and whether one app or the whole PC failed.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">02 / What</span>
+<h2>Read the event</h2>
+<p>Match the failure to the application and technical details.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">03 / Next</span>
+<h2>Keep the evidence</h2>
+<p>Use repeated patterns and the exact error to choose the next investigation.</p>
+</div>
+</div>
+</div>
+<div class="article-layout">
+<article class="article-body">
+<section id="open">
+<h2>How to open Windows crash history</h2>
+<p>Search Start for <strong>View reliability history</strong> and open the Control Panel result. Alternatively, open <strong>Control Panel → Security and Maintenance → Maintenance → View reliability history</strong>. The Windows command <code>perfmon /rel</code> also opens Reliability Monitor.</p>
+<p>The timeline brings recorded failures and other events into one view. Select a day around the problem, then read the events underneath it. Use an event's technical details where available to see what Windows recorded.</p>
+</section>
+<section id="read-details">
+<h2>What should you look for in the details?</h2>
+<ul>
+<li>
+<strong>Date and time:</strong> does the event match the incident you observed?</li>
+<li>
+<strong>Application or component:</strong> is the same program repeatedly involved?</li>
+<li>
+<strong>Problem description:</strong> was it an application failure, a Windows failure or an unexpected shutdown?</li>
+<li>
+<strong>Technical identifiers:</strong> retain the available error, faulting module or report details when asking for support.</li>
+</ul>
+<p>Compare several incidents. An installation followed by crashes is a useful lead, but timing alone does not prove the installation caused them. A single warning from a different time may be unrelated.</p>
+</section>
+<section id="different-failures">
+<h2>An app crash and a Windows restart need different follow-up</h2>
+<table>
+<caption>Start with the scope of the incident.</caption>
+<thead>
+<tr>
+<th scope="col">What happened</th>
+<th scope="col">What to investigate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Only one app closes</th>
+<td>Its version, recent changes, repeatable trigger and vendor support guidance.</td>
+</tr>
+<tr>
+<th scope="row">Windows restarts with a stop code</th>
+<td>The exact stop code and Microsoft's unexpected-restart guidance; drivers, hardware or software may be involved.</td>
+</tr>
+<tr>
+<th scope="row">Power is lost or the PC freezes</th>
+<td>The circumstances and surrounding records. An unexpected-shutdown entry may record the aftermath rather than its cause.</td>
+</tr>
+</tbody>
+</table>
+<p>Reliability Monitor organises evidence; it does not identify every fault. A stability index or a red marker is not a reason to run every maintenance task or buy a repair product.</p>
+</section>
+<section id="next">
+<h2>Use the history to choose a next step</h2>
+<p>If one application repeatedly fails, check that application's official update and repair options. For system-wide incidents, save the stop code and consult Microsoft's guidance or the PC manufacturer's support. Back up important files before making significant changes.</p>
+<p>Windows file-corruption symptoms can justify <a href="windows-system-file-repair.html">DISM and SFC investigation</a>. A memory-related suspicion may justify a <a href="windows-memory-diagnostic-results.html">Windows Memory Diagnostic test</a>, but a stop code containing the word memory does not by itself prove a faulty RAM module.</p>
+<p>If someone helping you needs more context, Event Viewer can show other records around the same time. Keep their source, event ID and timestamp together. Avoid treating every unrelated event as a repair requirement.</p>
+</section>
+<section id="goblin">
+<h2>Open the right Windows tools from Goblin</h2>
+<p>Maintenance Goblin's <strong>Toolbox</strong> includes <strong>Reliability Monitor</strong>, <strong>Event Viewer</strong> and <strong>System Information</strong>. Read the guidance, then explicitly launch the utility you need. Opening it makes no repair decision for you.</p>
+<p>Reliability Monitor holds Windows event history. Goblin's <strong>History</strong> holds sessions run through Goblin; the two histories are different. The app does not import the Windows crash timeline or analyse crash dump files.</p>
+<p>Use Quick Check for a read-only system snapshot if useful, then select maintenance only when the finding points to it. When sharing technical details or exported reports, review them for usernames, file paths and other identifying information.</p>
+</section>
+<section id="sources">
+<h2>Sources and scope</h2>
+<p>This guide explains a Windows workflow and the corresponding Goblin Toolbox entries. It does not diagnose an individual PC. Community references are labelled separately from Microsoft product documentation.</p>
+<ul>
+<li>
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/perfmon">Microsoft Learn: perfmon /rel opens Reliability Monitor</a>
+</li>
+<li>
+<a href="https://support.microsoft.com/en-us/windows/experience/performance-optimization/troubleshooting-windows-unexpected-restarts-and-stop-code-errors">Microsoft: unexpected restarts and stop code errors</a>
+</li>
+<li>
+<a href="https://learn.microsoft.com/en-us/answers/questions/1632789/could-someone-just-confirm-that-this-is-how-to-fin">Microsoft Q&amp;A: finding Reliability Monitor (community discussion)</a>
+</li>
+</ul>
+</section>
+</article>
+<aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#open">How to open Windows crash history</a>
+<a href="#read-details">What should you look for in the details?</a>
+<a href="#different-failures">An app crash and a Windows restart need different follow-up</a>
+<a href="#next">Use the history to choose a next step</a>
+<a href="#goblin">Open the right Windows tools from Goblin</a>
+<a href="#sources">Sources and scope</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
+</div>
+<section class="section related-guides">
+<p class="eyebrow">Keep investigating</p>
+<h2>Choose the next useful check.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="windows-memory-diagnostic-results.html">
+<span class="guide-symbol">Memory checks</span>
+<h3>Run a memory diagnostic and find its results.</h3>
+<p>Separate memory usage from testing for memory errors.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="windows-system-file-repair.html">
+<span class="guide-symbol">Windows repair</span>
+<h3>When should you use SFC and DISM?</h3>
+<p>Match Windows file repair to relevant symptoms.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+      <section class="guide-download" aria-labelledby="try-goblin">
+        <div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Make the next maintenance task easier to follow.</h2>
+<p>Choose the work, review the output and keep a local session report. Maintenance Goblin is free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+        <a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+      </section>
+
+</section>
+</main>
+  <footer>
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+    <nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+  </footer>
+</body>
+</html>

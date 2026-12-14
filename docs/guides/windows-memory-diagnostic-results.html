@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows Memory Diagnostic: Run It and Find Results | Maintenance Goblin</title>
+  <meta name="description" content="Run Windows Memory Diagnostic, understand the restart choices and find test results in Event Viewer. Learn why high RAM usage is different from a memory fault.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/windows-memory-diagnostic-results.html">
+  <link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Windows Memory Diagnostic: Run It and Find Results">
+  <meta property="og:description" content="Run Windows Memory Diagnostic, understand the restart choices and find test results in Event Viewer. Learn why high RAM usage is different from a memory fault.">
+  <meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/windows-memory-diagnostic-results.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Windows Memory Diagnostic: Run It and Find Results">
+  <meta name="twitter:description" content="Run Windows Memory Diagnostic, understand the restart choices and find test results in Event Viewer. Learn why high RAM usage is different from a memory fault.">
+  <meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Windows Memory Diagnostic: Run It and Find Results",
+      "description": "Run Windows Memory Diagnostic, understand the restart choices and find test results in Event Viewer. Learn why high RAM usage is different from a memory fault.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/windows-memory-diagnostic-results.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Memory checks",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/windows-memory-diagnostic-results.html"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+    <nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
+  </header>
+  <main id="main">
+    <div class="article-header">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / Memory checks</nav>
+      <p class="eyebrow">Windows 10 &amp; 11 / Memory checks</p>
+      <h1>Windows Memory Diagnostic: Run It and Find Results</h1>
+      <p class="lede">Save your work before starting a memory test: Windows Memory Diagnostic runs after a restart. Read its result after signing back in; high memory usage alone does not mean the RAM is faulty.</p>
+      <p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+      <div class="answer-grid">
+<div class="answer-card">
+<span class="guide-symbol">Usage</span>
+<h2>How much RAM is busy?</h2>
+<p>Task Manager measures current demand from Windows and applications.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">Testing</span>
+<h2>Are memory errors detected?</h2>
+<p>Windows Memory Diagnostic runs a separate check outside the desktop.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">Results</span>
+<h2>Read the actual report</h2>
+<p>No detected error is a test result, not a guarantee about every hardware fault.</p>
+</div>
+</div>
+</div>
+<div class="article-layout">
+<article class="article-body">
+<section id="usage-or-fault">
+<h2>High RAM usage is different from faulty memory</h2>
+<p>Task Manager shows how memory is being used. Many applications and browser tabs can create high demand without a defective RAM module. Start with the <a href="slow-windows-pc.html">slow-PC checklist</a> if your main symptom is a full memory graph or reduced responsiveness.</p>
+<p>Recurring crashes and memory-related errors can justify further investigation. Drivers and other hardware or software can produce similar symptoms. Keep the exact message and use <a href="windows-crash-history-reliability-monitor.html">Windows crash history</a> to identify a pattern before assuming that a particular component needs replacing.</p>
+</section>
+<section id="run">
+<h2>How to run Windows Memory Diagnostic</h2>
+<ol>
+<li>Save open documents and finish any important work. Arrange time when you can stop using the PC.</li>
+<li>Search Start for <strong>Windows Memory Diagnostic</strong> and open it. The utility is also named <code>mdsched.exe</code>.</li>
+<li>Read the choices: restart now to test, or check for problems the next time you start the computer.</li>
+<li>Choose the option that suits your work. The test runs outside the normal Windows desktop; allow it to finish.</li>
+<li>After Windows starts again, sign in and look for the diagnostic result.</li>
+</ol>
+<p class="article-note">Choosing an immediate restart interrupts your session. Merely opening the dialog is different from choosing a test. Goblin asks you to review the restart implications before it opens this Windows utility.</p>
+</section>
+<section id="results">
+<h2>Where are the memory diagnostic results?</h2>
+<p>Windows may display a result notification after sign-in; it can take a little time to appear. If you missed it, inspect the recorded result rather than starting another test solely to see the message.</p>
+<ol>
+<li>Search Start for <strong>Event Viewer</strong>.</li>
+<li>Open <strong>Windows Logs → System</strong>.</li>
+<li>Use <strong>Find</strong> and search for <code>MemoryDiagnostics-Results</code>.</li>
+<li>Read the matching event, checking the date and time against your test. Retain the message if further support is needed.</li>
+</ol>
+<p>Log availability and presentation can vary. If the event is missing, verify whether the test actually completed and consult Microsoft's instructions or support. An absent notification or record does not mean the test passed.</p>
+</section>
+<section id="interpret">
+<h2>What does the result tell you?</h2>
+<table>
+<caption>Keep the test result separate from the suspected diagnosis.</caption>
+<thead>
+<tr>
+<th scope="col">Result</th>
+<th scope="col">Reasonable next step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">No errors detected</th>
+<td>Keep the result. If crashes continue, investigate other causes; one test cannot exclude every intermittent fault.</td>
+</tr>
+<tr>
+<th scope="row">Memory problems reported</th>
+<td>Back up important data and contact the PC manufacturer or suitable hardware support with the exact message.</td>
+</tr>
+<tr>
+<th scope="row">No usable result</th>
+<td>Confirm completion and find the corresponding event before drawing a conclusion.</td>
+</tr>
+</tbody>
+</table>
+<p>The result alone may not identify a particular memory module. Avoid buying replacement hardware or changing firmware settings solely because of a generic stop-code name.</p>
+</section>
+<section id="goblin">
+<h2>What Goblin can show and launch</h2>
+<p>Open <strong>Toolbox → Windows Memory Diagnostic</strong>, read the restart guidance and explicitly launch it. Choose whether and when to test inside Windows. Goblin does not schedule a test just by opening its guidance or the dialog.</p>
+<p>Use the Toolbox's <strong>Event Viewer</strong> entry to inspect the Windows result afterward. Goblin does not run the memory test itself or import its result into session History.</p>
+<p>Overview's memory reading reports current usage. Diagnostics reports Windows-reported installed module capacity; that snapshot is not a RAM stress test. SFC and DISM repair Windows files, not defective memory hardware, so choose them for relevant file-corruption evidence rather than as a memory-test substitute.</p>
+</section>
+<section id="sources">
+<h2>Sources and scope</h2>
+<p>This guide explains a Windows workflow and the corresponding Goblin Toolbox entries. It does not diagnose an individual PC. Community references are labelled separately from Microsoft product documentation.</p>
+<ul>
+<li>
+<a href="https://support.microsoft.com/en-us/windows/experience/performance-optimization/how-to-fix-error-0xa-irql-not-less-or-equal">Microsoft: memory testing steps within IRQL error troubleshooting</a>
+</li>
+<li>
+<a href="https://learn.microsoft.com/en-us/answers/questions/3798299/how-to-check-results-of-memory-diagnostic">Microsoft Q&amp;A: finding MemoryDiagnostics-Results in the System log (community guidance)</a>
+</li>
+<li>
+<a href="https://support.microsoft.com/en-us/windows/experience/performance-optimization/troubleshooting-windows-unexpected-restarts-and-stop-code-errors">Microsoft: unexpected restarts and stop code errors</a>
+</li>
+</ul>
+</section>
+</article>
+<aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#usage-or-fault">High RAM usage is different from faulty memory</a>
+<a href="#run">How to run Windows Memory Diagnostic</a>
+<a href="#results">Where are the memory diagnostic results?</a>
+<a href="#interpret">What does the result tell you?</a>
+<a href="#goblin">What Goblin can show and launch</a>
+<a href="#sources">Sources and scope</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
+</div>
+<section class="section related-guides">
+<p class="eyebrow">Keep investigating</p>
+<h2>Choose the next useful check.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="windows-crash-history-reliability-monitor.html">
+<span class="guide-symbol">Crash history</span>
+<h3>Windows keeps crashing? Review its history.</h3>
+<p>Match the crash time to recorded Windows events.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="slow-windows-pc.html">
+<span class="guide-symbol">Troubleshooting</span>
+<h3>Is your PC running out of usable memory?</h3>
+<p>Investigate resource pressure before choosing a repair.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+      <section class="guide-download" aria-labelledby="try-goblin">
+        <div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Make the next maintenance task easier to follow.</h2>
+<p>Choose the work, review the output and keep a local session report. Maintenance Goblin is free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+        <a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+      </section>
+
+</section>
+</main>
+  <footer>
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+    <nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+  </footer>
+</body>
+</html>

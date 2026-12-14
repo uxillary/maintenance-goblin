@@ -67,6 +67,7 @@ An NSIS definition is available in `installer.nsi`, but the automated release wo
 ## Project information
 
 - [Documentation](docs/index.html)
+- [Windows maintenance guides](https://uxillary.github.io/maintenance-goblin/guides/) — troubleshooting, system-file repair, cleanup and drive checks.
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)

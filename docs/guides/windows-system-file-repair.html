@@ -19,21 +19,70 @@
   <meta property="og:image:alt" content="Maintenance Goblin green mascot">
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@graph":[
-    {"@type":"Article","headline":"SFC vs DISM: repair Windows system files","description":"What SFC and DISM repair, which to run first, and how to read their results.","datePublished":"2026-12-14","dateModified":"2026-12-14","author":{"@type":"Person","name":"Adam Johnston","url":"https://adamj.link/"},"mainEntityOfPage":"https://uxillary.github.io/maintenance-goblin/guides/windows-system-file-repair.html","image":"https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"},
-    {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Maintenance Goblin","item":"https://uxillary.github.io/maintenance-goblin/"},{"@type":"ListItem","position":2,"name":"SFC vs DISM","item":"https://uxillary.github.io/maintenance-goblin/guides/windows-system-file-repair.html"}]}
-  ]}
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "SFC vs DISM: repair Windows system files",
+      "description": "What SFC and DISM repair, which to run first, and how to read their results.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "author": {
+        "@type": "Person",
+        "name": "Adam Johnston",
+        "url": "https://adamj.link/"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/windows-system-file-repair.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SFC vs DISM",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/windows-system-file-repair.html"
+        }
+      ]
+    }
+  ]
+}
   </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="brand" href="../" aria-label="Maintenance Goblin home"><img src="../img/goblin-flat.png" width="48" height="48" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></a>
-    <nav aria-label="Main navigation"><a href="../#features">The app</a><a href="../#guides">Guides</a><a href="../#download">Download</a></nav>
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+    <nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
   </header>
   <main id="main">
     <div class="article-header">
-      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="../#guides">Guides</a> / SFC vs DISM</nav>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / SFC vs DISM</nav>
       <p class="eyebrow">01 / Windows repair</p>
       <h1>SFC vs DISM: two tools, two different jobs.</h1>
       <p class="lede">DISM repairs the Windows component store. SFC checks protected system files. If you need both, start with DISM, then run SFC.</p>
@@ -43,43 +92,145 @@
       <article class="article-body">
         <section id="difference">
           <h2>What is the difference?</h2>
-          <table><caption>Choose the tool for the problem you are investigating.</caption><thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">What it does not do</th></tr></thead><tbody>
-            <tr><th scope="row">DISM</th><td>Restores the component store used to service and repair Windows.</td><td>Recover deleted personal files or diagnose every hardware fault.</td></tr>
-            <tr><th scope="row">SFC</th><td>Scans protected Windows system files and attempts to replace damaged copies.</td><td>Free disk space or fix every cause of a slow PC.</td></tr>
-          </tbody></table>
+          <table>
+<caption>Choose the tool for the problem you are investigating.</caption>
+<thead>
+<tr>
+<th scope="col">Tool</th>
+<th scope="col">What it does</th>
+<th scope="col">What it does not do</th>
+</tr>
+</thead>
+<tbody>
+            <tr>
+<th scope="row">DISM</th>
+<td>Restores the component store used to service and repair Windows.</td>
+<td>Recover deleted personal files or diagnose every hardware fault.</td>
+</tr>
+            <tr>
+<th scope="row">SFC</th>
+<td>Scans protected Windows system files and attempts to replace damaged copies.</td>
+<td>Free disk space or fix every cause of a slow PC.</td>
+</tr>
+          </tbody>
+</table>
           <p>These tools can help investigate Windows file corruption. A successful run describes that operation; it does not certify the whole PC as healthy. For a nearly full drive, start with the <a href="windows-disk-cleanup.html">disk cleanup guide</a> instead.</p>
         </section>
         <section id="commands">
           <h2>Which command should you run first?</h2>
           <p>Microsoft's repair guidance runs DISM before SFC. Save your work and back up important files before system repairs. Open Command Prompt as administrator and run:</p>
-          <pre><code>DISM.exe /Online /Cleanup-Image /RestoreHealth</code></pre>
+          <pre>
+<code>DISM.exe /Online /Cleanup-Image /RestoreHealth</code>
+</pre>
           <p>When DISM completes successfully, run:</p>
-          <pre><code>sfc /scannow</code></pre>
+          <pre>
+<code>sfc /scannow</code>
+</pre>
           <p>Allow each command to finish and read its final message. Repair time varies. DISM may need Windows Update or a suitable repair source; the <a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files">Microsoft repair instructions</a> cover source-file failures and further investigation.</p>
           <p class="article-note">These commands can change Windows system files. They are repair operations, rather than a routine performance boost. Follow the result instead of repeatedly running them without a reason.</p>
         </section>
         <section id="gui">
           <h2>Prefer a Windows repair GUI?</h2>
           <p>Maintenance Goblin exposes the same built-in tools through selectable tasks and live logs. Select <strong>DISM Health Restore</strong> and <strong>SFC Scan</strong>, review your selection, then run them when you are ready. Administrator permission is requested when required.</p>
-          <p>The upcoming v0.3 dashboard also has a <strong>Windows Repair</strong> profile that selects both tasks in that order. It is currently in testing; the public download remains v0.2.0. The GUI helps organise the work and retain output. Windows still performs the repair.</p>
-          <p><a href="../#screenshots">See the dashboard preview</a> or <a href="https://github.com/uxillary/maintenance-goblin/releases/latest">view the current release and checksum</a>.</p>
+          <p>The v0.3.0 dashboard has a <strong>Windows Repair</strong> profile that selects both tasks in that order. Review the selected tasks and confirmation before running them. The GUI helps organise the work and retain output. Windows still performs the repair.</p>
+          <p>
+<a href="../#screenshots">See the dashboard preview</a> or <a href="https://github.com/uxillary/maintenance-goblin/releases/latest">view the current release and checksum</a>.</p>
         </section>
         <section id="results">
           <h2>How to read the result</h2>
           <ul>
-            <li><strong>No integrity violations:</strong> SFC did not find corruption within its scope. Investigate other causes if the symptom persists.</li>
-            <li><strong>Files repaired:</strong> retain the output and follow any Windows restart instruction, then check the original problem again.</li>
-            <li><strong>Some files could not be repaired:</strong> keep the exact message and review Microsoft's instructions and servicing logs before choosing another repair.</li>
-            <li><strong>Source files unavailable or access denied:</strong> check the repair source or administrator context indicated by the error. A failed command is not a diagnosis of a damaged drive.</li>
+            <li>
+<strong>No integrity violations:</strong> SFC did not find corruption within its scope. Investigate other causes if the symptom persists.</li>
+            <li>
+<strong>Files repaired:</strong> retain the output and follow any Windows restart instruction, then check the original problem again.</li>
+            <li>
+<strong>Some files could not be repaired:</strong> keep the exact message and review Microsoft's instructions and servicing logs before choosing another repair.</li>
+            <li>
+<strong>Source files unavailable or access denied:</strong> check the repair source or administrator context indicated by the error. A failed command is not a diagnosis of a damaged drive.</li>
           </ul>
           <p>Maintenance Goblin's session report can preserve the command output for your own troubleshooting. Check reports for local paths or other identifying details before sharing them.</p>
         </section>
-        <section id="sources"><h2>Further reading</h2><p>This guide describes the tools rather than diagnosing an individual PC. See <a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/using-system-file-checker-in-windows">Microsoft's System File Checker overview</a> and <a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files">detailed SFC and DISM repair guidance</a> for the underlying Windows workflow.</p></section>
+        <section id="unrepaired-files">
+          <h2>SFC found corrupt files but could not fix them: what next?</h2>
+          <p>This result means SFC could not complete every repair in its scope. It does not identify every cause of the corruption or establish that the drive has failed.</p>
+          <ol>
+            <li>Keep the final message and any error code. If you used Goblin, export the session report before trying something else.</li>
+            <li>Check whether DISM completed successfully before SFC. If you have not followed that sequence, use the <a href="#commands">repair order above</a>. A failed DISM run needs its own investigation first.</li>
+            <li>Review the latest run's entries in <code>%windir%\Logs\CBS\CBS.log</code>, using the date and time to distinguish them from older scans. Microsoft's instructions explain how to extract SFC details.</li>
+            <li>If repairs still fail, follow Microsoft's recovery guidance or obtain support with the exact output. Back up important files before choosing further system changes.</li>
+          </ol>
+          <p>DISM source-file failures may need a suitable Windows repair source. Goblin's GUI does not supply missing source files or change what Windows can repair. Avoid downloading replacement system DLLs from an unfamiliar site.</p>
+          <p><a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files">Microsoft's SFC result and log instructions</a> cover the next investigation steps.</p>
+        </section>
+        <section id="sources">
+<h2>Further reading</h2>
+<p>This guide describes the tools rather than diagnosing an individual PC. See <a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/using-system-file-checker-in-windows">Microsoft's System File Checker overview</a> and <a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files">detailed SFC and DISM repair guidance</a> for the underlying Windows workflow.</p>
+</section>
       </article>
-      <aside class="article-toc" aria-label="On this page"><h2>In this guide</h2><a href="#difference">SFC vs DISM</a><a href="#commands">Command order</a><a href="#gui">Using the GUI</a><a href="#results">Reading results</a><a href="#sources">Microsoft sources</a><a class="button primary" href="../#download">Get Maintenance Goblin</a></aside>
+      <aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#difference">SFC vs DISM</a>
+<a href="#commands">Command order</a>
+<a href="#gui">Using the GUI</a>
+<a href="#results">Reading results</a>
+<a href="#unrepaired-files">When SFC cannot fix files</a>
+<a href="#sources">Microsoft sources</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
     </div>
-    <section class="section"><p class="eyebrow">Next up</p><h2>Running out of space?</h2><p><a href="windows-disk-cleanup.html">Compare Windows cleanup tools and choose what to remove.</a></p></section>
+    <section class="section">
+<p class="eyebrow">Next up</p>
+<h2>Running out of space?</h2>
+<p>
+<a href="windows-disk-cleanup.html">Compare Windows cleanup tools and choose what to remove.</a>
+</p>
+</section>
+<section class="section related-guides">
+<p class="eyebrow">Related questions</p>
+<h2>Find the next useful check.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="slow-windows-pc.html">
+<span class="guide-symbol">Troubleshooting</span>
+<h3>Why is my Windows PC slow?</h3>
+<p>Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="chkdsk-read-only.html">
+<span class="guide-symbol">Disk checks</span>
+<h3>Check disk errors without starting repairs</h3>
+<p>Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+<section class="guide-download" aria-labelledby="try-goblin">
+<div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Prefer a clearer way to run Windows maintenance?</h2>
+<p>Maintenance Goblin brings selectable tasks, live output and local session reports together. Free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+<a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+</section>
+</section>
   </main>
-  <footer><a class="brand" href="../" aria-label="Maintenance Goblin home"><img src="../img/goblin-flat.png" width="44" height="44" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></a><p>PC care, made clear.</p><nav aria-label="Footer navigation"><a href="../#guides">All guides</a><a href="https://github.com/uxillary/maintenance-goblin">Source code</a><a href="../#download">Download v0.2.0</a></nav></footer>
+  <footer>
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="44" height="44" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+<nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="windows-maintenance-checklist.html">Maintenance checklist</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+</footer>
 </body>
 </html>

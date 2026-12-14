@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>100% Disk Usage in Windows: What to Check First | Maintenance Goblin</title>
+  <meta name="description" content="Task Manager shows 100% disk usage? Separate disk activity from used space, find the busy process and choose a relevant Windows check before running repairs.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/100-percent-disk-usage-windows.html">
+  <link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="100% Disk Usage in Windows: What to Check First">
+  <meta property="og:description" content="Task Manager shows 100% disk usage? Separate disk activity from used space, find the busy process and choose a relevant Windows check before running repairs.">
+  <meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/100-percent-disk-usage-windows.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="100% Disk Usage in Windows: What to Check First">
+  <meta name="twitter:description" content="Task Manager shows 100% disk usage? Separate disk activity from used space, find the busy process and choose a relevant Windows check before running repairs.">
+  <meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "100% Disk Usage in Windows: What to Check First",
+      "description": "Task Manager shows 100% disk usage? Separate disk activity from used space, find the busy process and choose a relevant Windows check before running repairs.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/100-percent-disk-usage-windows.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Disk activity",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/100-percent-disk-usage-windows.html"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+    <nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
+  </header>
+  <main id="main">
+    <div class="article-header">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / Disk activity</nav>
+      <p class="eyebrow">Windows 10 &amp; 11 / Disk activity</p>
+      <h1>100% Disk Usage in Windows: What to Check First</h1>
+      <p class="lede">100% disk activity means the drive is busy; it does not mean the drive is full. Check which process is active and whether the slowdown persists before choosing a repair.</p>
+      <p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+      <div class="answer-grid">
+<div class="answer-card">
+<span class="guide-symbol">Activity</span>
+<h2>How busy is the drive?</h2>
+<p>Task Manager shows activity while applications read and write.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">Capacity</span>
+<h2>How much space is used?</h2>
+<p>Storage Settings shows the files taking up room.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">Next step</span>
+<h2>Match the finding</h2>
+<p>A busy process, low free space and file-system errors need different responses.</p>
+</div>
+</div>
+</div>
+<div class="article-layout">
+<article class="article-body">
+<section id="meaning">
+<h2>100% disk usage is different from a full drive</h2>
+<p>In Task Manager, the disk activity percentage describes how busy the drive is during the measurement. The used-capacity percentage in Windows Storage describes how much space your files occupy. A drive can have plenty of free space and still be busy, or be nearly full while doing very little.</p>
+<p>Read the label and the surrounding measurements rather than treating every percentage as a health warning. A brief spike during startup, an update or a large copy is different from sustained activity that makes normal work unresponsive.</p>
+</section>
+<section id="find-process">
+<h2>Find the process while the problem is happening</h2>
+<ol>
+<li>Press <strong>Ctrl + Shift + Esc</strong> and open <strong>Processes</strong> in Task Manager.</li>
+<li>Sort by <strong>Disk</strong> and note the application or Windows component near the top. Observe it during the slowdown, rather than relying on one sample.</li>
+<li>Open <strong>Performance → Disk</strong> to compare active time with read/write rates. Check which disk you are viewing if the PC has several drives.</li>
+<li>For more detail, open <strong>Resource Monitor</strong> from Start and inspect its Disk tab to see processes and file activity.</li>
+</ol>
+<p>Save work before closing a known application. If an update, backup or security scan is doing legitimate work, check its progress in that application. Leave unfamiliar system processes alone while identifying them.</p>
+</section>
+<section id="interpret">
+<h2>Why can it be busy with low transfer speeds?</h2>
+<p>Active time and transfer rate measure different things. Many small requests, competing processes or slow responses can keep a drive occupied without producing a large MB/s figure. A screenshot showing 100% activity is not enough to identify a hardware fault.</p>
+<p>Note whether it occurs only after signing in, in one application or during ordinary idle time. Also check memory pressure in Task Manager: several resources can be under strain at once. For broader CPU and memory troubleshooting, follow the <a href="slow-windows-pc.html">slow Windows PC checklist</a>.</p>
+</section>
+<section id="next-check">
+<h2>Choose the next check from the evidence</h2>
+<table>
+<caption>Use the finding to narrow the next step.</caption>
+<thead>
+<tr>
+<th scope="col">Finding</th>
+<th scope="col">Useful next step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">One application stays busy</th>
+<td>Inspect its current task, updates and support guidance. Recheck after the task finishes.</td>
+</tr>
+<tr>
+<th scope="row">Very little free space</th>
+<td>Review Windows Storage and <a href="windows-disk-cleanup.html">choose appropriate cleanup</a>.</td>
+</tr>
+<tr>
+<th scope="row">File-system errors</th>
+<td>Protect important data and understand a <a href="chkdsk-read-only.html">read-only CHKDSK check</a> before planning repairs.</td>
+</tr>
+<tr>
+<th scope="row">Unreadable files or recurring disconnects</th>
+<td>Prioritise backups and suitable storage support rather than repeating cleanup.</td>
+</tr>
+</tbody>
+</table>
+<p>Changing services, security protection or paging settings because a generic fix list recommends it can create a different problem. Record what you found and change one relevant thing at a time.</p>
+</section>
+<section id="goblin">
+<h2>How Maintenance Goblin fits this investigation</h2>
+<p>In <strong>Toolbox</strong>, open <strong>Task Manager</strong> or <strong>Resource Monitor</strong> to inspect activity. These are Windows utilities: Goblin does not terminate processes, capture their readings or automatically resolve the cause.</p>
+<p>The Overview storage ring measures <strong>capacity</strong>, not Task Manager disk active time. <strong>Quick Check</strong> collects a read-only snapshot, and Diagnostics explains reported storage findings and unavailable data. Neither provides a continuous per-process disk trace.</p>
+<p>If the evidence justifies a maintenance task, select that task and review the plan before running. Clear Temp, CHKDSK and Drive Optimization do different work; none is a universal fix for 100% disk activity.</p>
+</section>
+<section id="sources">
+<h2>Sources and scope</h2>
+<p>This guide explains a Windows workflow and the corresponding Goblin Toolbox entries. It does not diagnose an individual PC. Community references are labelled separately from Microsoft product documentation.</p>
+<ul>
+<li>
+<a href="https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows">Microsoft: monitor resource use and investigate slow performance</a>
+</li>
+<li>
+<a href="https://support.microsoft.com/en-gb/windows/experience/storage-filemanagement/storage-settings-in-windows">Microsoft: Windows storage settings</a>
+</li>
+<li>
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/perfmon">Microsoft Learn: perfmon and Resource Monitor</a>
+</li>
+</ul>
+</section>
+</article>
+<aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#meaning">100% disk usage is different from a full drive</a>
+<a href="#find-process">Find the process while the problem is happening</a>
+<a href="#interpret">Why can it be busy with low transfer speeds?</a>
+<a href="#next-check">Choose the next check from the evidence</a>
+<a href="#goblin">How Maintenance Goblin fits this investigation</a>
+<a href="#sources">Sources and scope</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
+</div>
+<section class="section related-guides">
+<p class="eyebrow">Keep investigating</p>
+<h2>Choose the next useful check.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="slow-windows-pc.html">
+<span class="guide-symbol">Troubleshooting</span>
+<h3>Why is my Windows PC slow?</h3>
+<p>Compare CPU, memory, startup and storage observations.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="chkdsk-read-only.html">
+<span class="guide-symbol">Disk checks</span>
+<h3>Check file-system status without repair flags.</h3>
+<p>Understand what CHKDSK can report before planning a repair.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+      <section class="guide-download" aria-labelledby="try-goblin">
+        <div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Make the next maintenance task easier to follow.</h2>
+<p>Choose the work, review the output and keep a local session report. Maintenance Goblin is free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+        <a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+      </section>
+
+</section>
+</main>
+  <footer>
+    <a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+    <nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+  </footer>
+</body>
+</html>

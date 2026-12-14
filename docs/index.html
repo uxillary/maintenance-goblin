@@ -46,9 +46,11 @@
         "softwareVersion": "0.3.0",
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "UtilitiesApplication",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
         "description": "An open-source Windows maintenance utility that provides a friendly interface for SFC, DISM, CHKDSK, temporary-file cleanup, Disk Cleanup, and drive optimisation.",
         "url": "https://uxillary.github.io/maintenance-goblin/",
-        "downloadUrl": "https://github.com/uxillary/maintenance-goblin/releases/latest/download/MaintenanceGoblin.exe",
+        "downloadUrl": "https://github.com/uxillary/maintenance-goblin/releases/download/v0.3.0/MaintenanceGoblin.exe",
         "releaseNotes": "https://github.com/uxillary/maintenance-goblin/blob/HEAD/CHANGELOG.md",
         "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png",
         "softwareHelp": "https://github.com/uxillary/maintenance-goblin/blob/HEAD/README.md",
@@ -73,7 +75,7 @@
           { "@type": "Question", "name": "Do I need Python installed?", "acceptedAnswer": { "@type": "Answer", "text": "No. The downloadable MaintenanceGoblin.exe is a standalone application and does not require a separate Python installation." } },
           { "@type": "Question", "name": "Does it clean the Windows registry?", "acceptedAnswer": { "@type": "Answer", "text": "No. Maintenance Goblin does not include a registry cleaner, RAM booster, or unsupported health score." } },
           { "@type": "Question", "name": "Does it work offline?", "acceptedAnswer": { "@type": "Answer", "text": "The maintenance tasks run locally and do not require Maintenance Goblin to send telemetry or show advertising. Some Windows repair operations may independently need access to Windows repair sources." } },
-          { "@type": "Question", "name": "What does CHKDSK do?", "acceptedAnswer": { "@type": "Answer", "text": "Maintenance Goblin runs CHKDSK as a read-only diagnostic on the C: drive. It reports file-system information without using repair, dismount, or surface-scan options." } },
+          { "@type": "Question", "name": "What does CHKDSK do?", "acceptedAnswer": { "@type": "Answer", "text": "Maintenance Goblin runs CHKDSK as a read-only diagnostic on the Windows system drive. It reports file-system information without using repair, dismount, or surface-scan options." } },
           { "@type": "Question", "name": "Why can maintenance take several minutes?", "acceptedAnswer": { "@type": "Answer", "text": "Windows system scans inspect many files and components, so their duration depends on your storage, system condition, and the work Windows needs to perform." } }
         ]
       }
@@ -91,7 +93,7 @@
     <nav aria-label="Main navigation">
       <a href="#features"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>Features</a>
       <a href="#screenshots"><i class="fa-solid fa-images" aria-hidden="true"></i>Screenshots</a>
-      <a href="#guides"><i class="fa-solid fa-book-open" aria-hidden="true"></i>Guides</a>
+      <a href="guides/"><i class="fa-solid fa-book-open" aria-hidden="true"></i>Guides</a>
       <a href="#safety"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i>Safety</a>
       <a href="#faq"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>FAQ</a>
       <a href="#download"><i class="fa-solid fa-download" aria-hidden="true"></i>Download</a>
@@ -105,7 +107,7 @@
         <h1>Windows care.<br><span>Clearly.</span></h1>
         <p class="lede">Your PC, in focus. A Windows maintenance dashboard for system repair, drive checks and cleanup—with trusted tools and clear feedback.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/uxillary/maintenance-goblin/releases/latest/download/MaintenanceGoblin.exe"><i class="fa-solid fa-download" aria-hidden="true"></i> Get v0.3.0 for Windows</a>
+          <a class="button primary" href="https://github.com/uxillary/maintenance-goblin/releases/download/v0.3.0/MaintenanceGoblin.exe"><i class="fa-solid fa-download" aria-hidden="true"></i> Get v0.3.0 for Windows</a>
           <a class="button secondary" href="https://github.com/uxillary/maintenance-goblin"><i class="fa-brands fa-github" aria-hidden="true"></i> View on GitHub</a>
         </div>
         <p class="platform"><i class="fa-brands fa-windows platform-icon" aria-hidden="true"></i><span class="platform-item">Windows 10 &amp; 11</span><span class="platform-separator" aria-hidden="true">·</span><span class="platform-item">Standalone <code>.exe</code></span><span class="platform-separator" aria-hidden="true">·</span><span class="platform-item">No Python required</span></p>
@@ -176,7 +178,7 @@
         </details>
         <details>
           <summary><i class="fa-solid fa-hard-drive" aria-hidden="true"></i>CHKDSK and drive optimisation</summary>
-          <p>CHKDSK runs as a read-only diagnostic on the <code>C:</code> drive—without repair, dismount, or surface-scan flags. Drive optimisation asks Windows to choose the appropriate operation for the system drive's media type.</p>
+          <p>CHKDSK runs as a read-only diagnostic on the Windows system drive—without repair, dismount, or surface-scan flags. Drive optimisation asks Windows to choose the appropriate operation for the system drive's media type.</p>
         </details>
         <details>
           <summary><i class="fa-solid fa-user-shield" aria-hidden="true"></i>Cleanup and administrator access</summary>
@@ -188,13 +190,20 @@
     <section class="section" id="guides" aria-labelledby="guides-title">
       <div class="section-heading">
         <p class="eyebrow">Understand the tools</p>
-        <h2 id="guides-title">A little clarity goes a long way.</h2>
+        <h2 id="guides-title">Start with what’s troubling your PC.</h2>
         <p>Practical Windows guides: what to run, what it changes and how to read the result.</p>
       </div>
       <div class="guide-grid">
-        <a class="guide-card" href="guides/windows-system-file-repair.html"><span class="guide-symbol" aria-hidden="true">01 / REPAIR</span><h3>SFC vs DISM: which should you run?</h3><p>Understand the two repair tools, their order and what their results mean.</p><span class="guide-link">Read the repair guide <span aria-hidden="true">↗</span></span></a>
-        <a class="guide-card" href="guides/windows-disk-cleanup.html"><span class="guide-symbol" aria-hidden="true">02 / STORAGE</span><h3>Low disk space? Start with a clear plan.</h3><p>Compare temporary-file cleanup, Disk Cleanup and Storage Sense before removing files.</p><span class="guide-link">Read the cleanup guide <span aria-hidden="true">↗</span></span></a>
+<a class="guide-card" href="guides/windows-maintenance-checklist.html"><span class="guide-symbol">Start here / Routine care</span><h3>A Windows maintenance checklist you can follow.</h3><p>Review backups, updates, security and storage, then choose repairs when there is a reason.</p><span class="guide-link">Read the checklist <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/slow-windows-pc.html"><span class="guide-symbol">Troubleshooting</span><h3>Why is my Windows PC slow?</h3><p>Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/windows-disk-cleanup.html"><span class="guide-symbol">Storage</span><h3>Low disk space? Make a clear cleanup plan.</h3><p>Compare Disk Cleanup, temporary files and Storage Sense before removing anything.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/windows-system-file-repair.html"><span class="guide-symbol">Windows repair</span><h3>SFC vs DISM: which should you run?</h3><p>Repair Windows system files, choose the command order and understand the result.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/delete-temporary-files-windows.html"><span class="guide-symbol">Temporary files</span><h3>Can I delete these temporary files?</h3><p>Review temporary files in Windows 10 and 11, understand locked files and cleanup categories, and learn exactly what Maintenance Goblin Clear Temp removes.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/chkdsk-read-only.html"><span class="guide-symbol">Disk checks</span><h3>Check disk errors without starting repairs</h3><p>Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="guides/ssd-trim-windows-optimize-drives.html"><span class="guide-symbol">Drive optimisation</span><h3>Should I defrag my SSD?</h3><p>Understand SSD TRIM versus hard-drive defragmentation, check the Windows Optimize Drives schedule, and see what Maintenance Goblin Drive Optimization runs.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
       </div>
+<div class="guide-updates"><p class="eyebrow">More troubleshooting guides</p><ul><li><a href="guides/100-percent-disk-usage-windows.html"><span>Disk activity</span>100% disk usage? Find what is keeping it busy. <span aria-hidden="true">↗</span></a></li><li><a href="guides/windows-crash-history-reliability-monitor.html"><span>Crash history</span>Windows keeps crashing? Start with its history. <span aria-hidden="true">↗</span></a></li><li><a href="guides/windows-memory-diagnostic-results.html"><span>Memory checks</span>How do I test RAM and find the results? <span aria-hidden="true">↗</span></a></li></ul></div>
+      <p><a class="button secondary" href="guides/">Explore all Windows maintenance guides <span aria-hidden="true">↗</span></a></p>
     </section>
 
     <section class="section useful-tools" id="useful-tools" aria-labelledby="useful-tools-title">
@@ -254,7 +263,7 @@
         <details><summary>Do I need Python installed?</summary><p>No. The downloadable <code>MaintenanceGoblin.exe</code> is a standalone application and does not require a separate Python installation.</p></details>
         <details><summary>Does it clean the Windows registry?</summary><p>No. Maintenance Goblin does not include a registry cleaner, RAM booster, or unsupported health score.</p></details>
         <details><summary>Does it work offline?</summary><p>The maintenance tasks run locally and do not require Maintenance Goblin to send telemetry or show advertising. Some Windows repair operations may independently need access to Windows repair sources.</p></details>
-        <details><summary>What does CHKDSK do?</summary><p>Maintenance Goblin runs CHKDSK as a read-only diagnostic on the <code>C:</code> drive. It reports file-system information without using repair, dismount, or surface-scan options.</p></details>
+        <details><summary>What does CHKDSK do?</summary><p>Maintenance Goblin runs CHKDSK as a read-only diagnostic on the Windows system drive. It reports file-system information without using repair, dismount, or surface-scan options.</p></details>
         <details><summary>Why can maintenance take several minutes?</summary><p>Windows system scans inspect many files and components, so their duration depends on your storage, system condition, and the work Windows needs to perform.</p></details>
       </div>
     </section>
@@ -264,8 +273,15 @@
         <p class="eyebrow">Release 0.3.0</p>
         <h2 id="download-title">Download for Windows.</h2>
         <p>Get the ready-to-run release executable from GitHub. The checksum is included separately so you can verify your download.</p>
-        <a class="button primary" href="https://github.com/uxillary/maintenance-goblin/releases/latest/download/MaintenanceGoblin.exe"><i class="fa-solid fa-download" aria-hidden="true"></i> Download v0.3.0 (.exe)</a>
-        <p class="download-note">Unsigned Windows x64 build; Windows may show a publisher warning. <a href="https://github.com/uxillary/maintenance-goblin/releases/latest/download/MaintenanceGoblin.exe.sha256">SHA-256 checksum</a> · <a href="https://github.com/uxillary/maintenance-goblin/releases/tag/v0.3.0">Release notes</a></p>
+        <a class="button primary" href="https://github.com/uxillary/maintenance-goblin/releases/download/v0.3.0/MaintenanceGoblin.exe"><i class="fa-solid fa-download" aria-hidden="true"></i> Download v0.3.0 (.exe)</a>
+        <p class="download-note">Unsigned Windows x64 build; Windows may show a publisher warning. <a href="https://github.com/uxillary/maintenance-goblin/releases/download/v0.3.0/MaintenanceGoblin.exe.sha256">SHA-256 checksum</a> · <a href="https://github.com/uxillary/maintenance-goblin/releases/tag/v0.3.0">Release notes</a></p>
+        <details class="download-help">
+          <summary>Verify your download and get started</summary>
+          <p>Save the executable and checksum from the release links above. In PowerShell, open the folder where you saved them and run:</p>
+          <pre><code>Get-FileHash .\MaintenanceGoblin.exe -Algorithm SHA256</code></pre>
+          <p>Compare the returned hash with the value in <code>MaintenanceGoblin.exe.sha256</code>. A match confirms the expected bytes; it does not provide a trusted publisher signature. The current release is unsigned.</p>
+          <p>When you choose to open the verified executable, the dashboard starts without running maintenance. No Python installation is needed. Start with <strong>Quick Check</strong> for a read-only snapshot, or follow the <a href="guides/windows-maintenance-checklist.html">Windows maintenance checklist</a> to choose the next task.</p>
+        </details>
       </div>
       <div class="download-details">
         <h3 id="requirements-title"><i class="fa-solid fa-list-check" aria-hidden="true"></i>What you need</h3>

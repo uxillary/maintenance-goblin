@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows 11 Maintenance Checklist | Maintenance Goblin</title>
+  <meta name="description" content="A practical Windows maintenance checklist: backups, updates, security, storage and drive care. Know what to review regularly and when SFC or DISM is relevant.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/windows-maintenance-checklist.html">
+  <link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Windows Maintenance Checklist: What to Check and When">
+  <meta property="og:description" content="A clear routine for backups, updates, security and storage, with repair tools reserved for relevant problems.">
+  <meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/windows-maintenance-checklist.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+  <meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Windows Maintenance Checklist: What to Check and When">
+  <meta name="twitter:description" content="Review backups, updates, security and storage, then choose maintenance tasks for your actual needs.">
+  <meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+  <meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Windows maintenance checklist: what to check and when",
+        "description": "A practical Windows maintenance routine covering backups, updates, security, storage and symptom-led repair.",
+        "datePublished": "2026-12-14",
+        "dateModified": "2026-12-14",
+        "inLanguage": "en",
+        "author": {"@type": "Organization", "name": "Maintenance Goblin project", "url": "https://github.com/uxillary/maintenance-goblin"},
+        "publisher": {"@type": "Organization", "name": "Maintenance Goblin project", "url": "https://github.com/uxillary/maintenance-goblin"},
+        "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/windows-maintenance-checklist.html",
+        "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "Maintenance Goblin", "item": "https://uxillary.github.io/maintenance-goblin/"},
+          {"@type": "ListItem", "position": 2, "name": "Windows maintenance guides", "item": "https://uxillary.github.io/maintenance-goblin/guides/"},
+          {"@type": "ListItem", "position": 3, "name": "Windows maintenance checklist", "item": "https://uxillary.github.io/maintenance-goblin/guides/windows-maintenance-checklist.html"}
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="Maintenance Goblin home"><img src="../img/goblin-flat.png" width="48" height="48" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></a>
+    <nav aria-label="Main navigation"><a href="../#features">The app</a><a href="./">Guides</a><a href="../#download">Download</a></nav>
+  </header>
+  <main id="main">
+    <div class="article-header">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="./">Guides</a> / Maintenance checklist</nav>
+      <p class="eyebrow">Windows 10 &amp; 11 / A useful routine</p>
+      <h1>Windows maintenance checklist: what to check and when.</h1>
+      <p class="lede">Keep backups, updates and security in order, review storage, and choose repairs when the symptoms justify them. A working PC does not need every scan on every visit.</p>
+      <p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+      <div class="answer-grid">
+        <div class="answer-card"><span class="guide-symbol">Regularly</span><h2>Protect your work</h2><p>Check backups, pending updates and security notifications.</p></div>
+        <div class="answer-card"><span class="guide-symbol">When needed</span><h2>Make room</h2><p>Review storage categories before choosing files to remove.</p></div>
+        <div class="answer-card"><span class="guide-symbol">With a reason</span><h2>Investigate errors</h2><p>Match repair and disk checks to the problem you can see.</p></div>
+      </div>
+    </div>
+    <div class="article-layout">
+      <article class="article-body">
+        <section id="routine">
+          <h2>A practical PC maintenance checklist</h2>
+          <p>A monthly reminder can be a useful prompt to review the items below. It is an organisational choice, not a required scan schedule: respond to security alerts and backup failures promptly rather than waiting for the next review.</p>
+          <table>
+            <caption>Review the status first; act where there is something to address.</caption>
+            <thead><tr><th scope="col">Check</th><th scope="col">Where to start</th><th scope="col">Useful outcome</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Backups</th><td>Your chosen backup tool or Windows Backup.</td><td>Recent copies of important files, with a recovery path you understand.</td></tr>
+              <tr><th scope="row">Updates</th><td>Settings → Windows Update; your apps' update controls.</td><td>Review failed updates and arrange any required restart.</td></tr>
+              <tr><th scope="row">Security</th><td>Windows Security or your installed security provider.</td><td>Read protection status and resolve alerts.</td></tr>
+              <tr><th scope="row">Storage</th><td>Settings → System → Storage.</td><td>Understand what uses space before removing files.</td></tr>
+              <tr><th scope="row">Drive care</th><td>Defragment and Optimize Drives.</td><td>Review the existing Windows schedule and last-run status.</td></tr>
+              <tr><th scope="row">New symptoms</th><td>Record the exact error or the activity that feels slow.</td><td>Choose a relevant check rather than running every task.</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="protect">
+          <h2>Start with backups, updates and security</h2>
+          <p>Before cleanup or repairs, check that important files have a current backup. Open a sample backed-up file and understand how you would recover it. A saved maintenance report describes a task; it does not contain a backup of your documents.</p>
+          <p>Review Windows Update and application updates, save work and complete any required restart at a suitable time. Read the status in Windows Security or your security provider. Maintenance Goblin does not install Windows updates, back up your files or replace antivirus protection.</p>
+          <p class="article-note">Standard free support for Windows 10 ended on 14 October 2025. Keeping a Windows 10 PC tidy does not replace security updates or an applicable extended support plan.</p>
+        </section>
+        <section id="storage">
+          <h2>Clean up according to what uses space</h2>
+          <p>Use Windows Storage to find the largest categories. If personal files account for most usage, review or move those files. If temporary data is significant, save work and compare <a href="windows-disk-cleanup.html">Disk Cleanup, temporary-file cleanup and Storage Sense</a>.</p>
+          <p>Read deletion categories, including Downloads and Recycle Bin entries where offered. Automatic cleanup deserves the same care: inspect its retention rules instead of enabling every option. Some files stay locked or are recreated normally; the <a href="delete-temporary-files-windows.html">temporary files guide</a> explains what to expect.</p>
+          <p>Windows also has its own drive optimisation schedule. Review it before adding manual runs. Our <a href="ssd-trim-windows-optimize-drives.html">SSD TRIM and Optimize Drives guide</a> explains why drive optimisation and file cleanup are different tasks.</p>
+        </section>
+        <section id="repairs">
+          <h2>Should you run SFC, DISM and CHKDSK every month?</h2>
+          <p>A calendar reminder alone does not establish a need for repairs. SFC and DISM address Windows file corruption; CHKDSK examines a volume's file system. Pick them when the problem and evidence point to that work, then read the result.</p>
+          <p>For broken Windows features or system-file errors, follow the <a href="windows-system-file-repair.html">DISM-before-SFC repair guide</a>. For file-system findings, learn what a <a href="chkdsk-read-only.html">read-only CHKDSK check</a> can tell you. For general slowness, start with <a href="slow-windows-pc.html">Task Manager and the slow-PC checklist</a>.</p>
+        </section>
+        <section id="goblin">
+          <h2>Turn a finding into a reviewed task plan</h2>
+          <ol>
+            <li>Open Maintenance Goblin and collect <strong>Quick Check</strong> for a read-only snapshot.</li>
+            <li>Review <strong>Diagnostics</strong> and system-drive capacity. Investigate the finding before deciding on maintenance.</li>
+            <li>Select only the tasks you need. The <strong>Windows Repair</strong> and <strong>Storage Maintenance</strong> profiles select several tasks; review the actual selection before running.</li>
+            <li>Confirm the plan, approve administrator permission when needed, and let each operation complete.</li>
+            <li>Read the results in <strong>History</strong>, keep a report if useful and recheck the original symptom.</li>
+          </ol>
+          <p>Opening the app does not run maintenance. Goblin does not include its own maintenance scheduler; use your own reminder for this review and Windows settings for built-in scheduled features.</p>
+        <p>For a new crash pattern, use <a href="windows-crash-history-reliability-monitor.html">Reliability Monitor to review Windows crash history</a>. If memory testing is relevant, read the <a href="windows-memory-diagnostic-results.html">memory diagnostic and results guide</a> before choosing a restart.</p>
+</section>
+        <section id="sources">
+          <h2>Sources and scope</h2>
+          <p>This checklist combines Windows guidance with Maintenance Goblin's documented features. The suggested review cadence is an editorial convenience, not a Microsoft requirement or a guarantee against faults.</p>
+          <ul>
+            <li><a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/back-up-and-restore-with-windows-backup">Microsoft: Windows Backup</a></li>
+            <li><a href="https://support.microsoft.com/en-us/windows/security/windows-security/stay-protected-with-the-windows-security-app">Microsoft: Windows Security</a></li>
+            <li><a href="https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows">Microsoft: Windows performance and maintenance options</a></li>
+            <li><a href="https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files">Microsoft: DISM and SFC repair</a></li>
+          </ul>
+        </section>
+      </article>
+      <aside class="article-toc" aria-label="On this page">
+        <h2>In this guide</h2>
+        <a href="#routine">The checklist</a><a href="#protect">Backups and security</a><a href="#storage">Storage and drive care</a><a href="#repairs">When repairs make sense</a><a href="#goblin">Using Maintenance Goblin</a><a href="#sources">Sources and scope</a>
+        <a class="button primary" href="../#download">Get Maintenance Goblin</a>
+      </aside>
+    </div>
+    <section class="section related-guides">
+      <p class="eyebrow">Start with a clear picture</p><h2>Choose your next step.</h2>
+      <div class="guide-grid">
+        <a class="guide-card" href="slow-windows-pc.html"><span class="guide-symbol">Troubleshooting</span><h3>Why is my Windows PC slow?</h3><p>Find the resource under pressure before choosing a repair or cleanup task.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+        <a class="guide-card" href="windows-disk-cleanup.html"><span class="guide-symbol">Storage</span><h3>Low disk space? Start with a plan.</h3><p>Compare cleanup tools and review files before removal.</p><span class="guide-link">Read the guide <span aria-hidden="true">↗</span></span></a>
+      </div>
+      <section class="guide-download" aria-labelledby="try-goblin">
+        <div><p class="eyebrow">The tools, in one dashboard</p><h2 id="try-goblin">Make the next maintenance task easier to follow.</h2><p>Choose the work, review the output and keep a local session report. Maintenance Goblin is free and open source, with no ads or telemetry.</p><p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p></div>
+        <a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span></a>
+      </section>
+    </section>
+  </main>
+  <footer>
+    <a class="brand" href="../" aria-label="Maintenance Goblin home"><img src="../img/goblin-flat.png" width="48" height="48" alt=""><span class="wordmark"><span>Maintenance</span><strong>Goblin</strong></span></a><p>PC care, made clear.</p>
+    <nav aria-label="Footer navigation"><a href="./">All guides</a><a href="https://github.com/uxillary/maintenance-goblin">Source code</a><a href="../#download">Download v0.3.0</a></nav>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHKDSK Read-Only: Check a Windows Drive | Maintenance Goblin</title>
+  <meta name="description" content="Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/chkdsk-read-only.html">
+<link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+<link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+<meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="CHKDSK Read-Only: Check a Windows Drive Without Repair Flags">
+<meta property="og:description" content="Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.">
+<meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/chkdsk-read-only.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+<meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+<meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CHKDSK Read-Only: Check a Windows Drive Without Repair Flags">
+<meta name="twitter:description" content="Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.">
+<meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+<meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "CHKDSK Read-Only: Check a Windows Drive Without Repair Flags",
+      "description": "Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "author": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/chkdsk-read-only.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png",
+      "inLanguage": "en",
+      "about": {
+        "@id": "https://uxillary.github.io/maintenance-goblin/#software"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Check disk errors without starting repairs",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/chkdsk-read-only.html"
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
+</header>
+<main id="main">
+<div class="article-header">
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / Disk checks</nav>
+<p class="eyebrow">Windows maintenance / Disk checks</p>
+<h1>CHKDSK Read-Only: Check a Windows Drive Without Repair Flags</h1>
+<p class="lede">CHKDSK with a drive letter and no repair flags reports file-system status without requesting repairs. A clean result is not a complete hardware health check.</p>
+<p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+<div class="answer-grid">
+<div class="answer-card">
+<span class="guide-symbol">01 / Inspect</span>
+<h2>Read-only check</h2>
+<p>Checks the file system without requesting repair changes.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">02 / Understand</span>
+<h2>Repair is a separate step</h2>
+<p>/f and /r change the operation and need a considered plan.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">03 / Protect</span>
+<h2>Keep a backup</h2>
+<p>CHKDSK is neither data recovery nor a substitute for backups.</p>
+</div>
+</div>
+</div>
+<div class="article-layout">
+<article class="article-body">
+<section id="scope">
+<h2>What does CHKDSK check?</h2>
+<p>CHKDSK examines a volume's file system and associated metadata. It serves a different purpose from <a href="windows-system-file-repair.html">SFC and DISM</a>, which work on Windows system files and its component store.</p>
+<p>A read-only result can help you decide whether further investigation is needed. It does not certify the drive's remaining life, recover a deleted document or prove that every physical part of the drive is healthy.</p>
+</section>
+<section id="command">
+<h2>Run a read-only check from Command Prompt</h2>
+<p>Open <strong>Command Prompt as administrator</strong>. The following example checks C: without requesting repairs; use the actual drive letter you intend to inspect:</p>
+<pre>
+<code>chkdsk C:</code>
+</pre>
+<p>Allow the command to finish and keep its final message. A check of a busy volume may report conditions affected by files changing during the scan. Review the result alongside Microsoft's documentation before concluding that a drive needs repair.</p>
+</section>
+<section id="flags">
+<h2>How is that different from /f or /r?</h2>
+<table>
+<caption>These options change what CHKDSK is asked to do.</caption>
+<thead>
+<tr>
+<th scope="col">Option</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">No repair flags</th>
+<td>Reports the volume's status without fixing errors.</td>
+</tr>
+<tr>
+<th scope="row">/f</th>
+<td>Requests file-system error repairs; locking the volume may require a restart.</td>
+</tr>
+<tr>
+<th scope="row">/r</th>
+<td>Includes /f and checks for bad sectors, attempting to recover readable information. It can take much longer.</td>
+</tr>
+<tr>
+<th scope="row">/x</th>
+<td>Forces a dismount if needed and includes /f; open handles become invalid.</td>
+</tr>
+</tbody>
+</table>
+<p>These are explanations, not a recommendation to add every flag. Plan repairs around backups, the specific result and the effect on a system or data drive. Maintenance Goblin does not add these repair flags.</p>
+</section>
+<section id="goblin">
+<h2>Use the Check Disk task in Maintenance Goblin</h2>
+<p>Select <strong>Check Disk</strong>, review the plan and run it. Maintenance Goblin requests administrator permission and checks the Windows system drive with read-only CHKDSK. Its current task does not offer a custom target-drive picker.</p>
+<p>Review the full output in Logs or History. A command can complete and still report a finding that needs attention. Export the report if you need to retain the exact message, checking it for local paths before sharing. Stop after current task waits for the running command; it does not forcibly interrupt CHKDSK.</p>
+</section>
+<section id="results">
+<h2>What should you do if it reports problems?</h2>
+<p>Protect important data before deciding on a repair. If files cannot be read, errors recur or you suspect failing hardware, obtain suitable support rather than repeatedly running scans. For irreplaceable data on a suspected failing drive, seek recovery advice before further operations.</p>
+<p>If the check reports no problems but the PC remains slow, return to <a href="slow-windows-pc.html">CPU, memory, storage capacity and process checks</a>. If the concern is merely a full drive, <a href="windows-disk-cleanup.html">cleanup and moving files</a> address capacity; CHKDSK does not.</p>
+<p>A busy drive is a different observation from a file-system finding. If Task Manager shows sustained activity, read <a href="100-percent-disk-usage-windows.html">what 100% disk usage means</a> before treating it as a repair requirement.</p>
+</section>
+<section id="sources">
+<h2>Sources and scope</h2>
+<p>Written for the Maintenance Goblin project from the app’s documented commands and these Windows references. This guide explains the tools; it does not diagnose an individual PC.</p>
+<ul>
+<li>
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/chkdsk">Microsoft Learn: CHKDSK syntax, flags and limitations</a>
+</li>
+</ul>
+</section>
+</article>
+<aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#scope">What does CHKDSK check?</a>
+<a href="#command">Run a read-only check from Command Prompt</a>
+<a href="#flags">How is that different from /f or /r?</a>
+<a href="#goblin">Use the Check Disk task in Maintenance Goblin</a>
+<a href="#results">What should you do if it reports problems?</a>
+<a href="#sources">Sources and scope</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
+</div>
+<section class="section related-guides">
+<p class="eyebrow">Keep investigating</p>
+<h2>Choose your next step.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="windows-system-file-repair.html">
+<span class="guide-symbol">Windows repair</span>
+<h3>SFC vs DISM: which should you run?</h3>
+<p>Repair Windows system files, choose the command order and understand the result.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="slow-windows-pc.html">
+<span class="guide-symbol">Troubleshooting</span>
+<h3>Why is my Windows PC slow?</h3>
+<p>Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+<section class="guide-download" aria-labelledby="try-goblin">
+<div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Prefer a clearer way to run Windows maintenance?</h2>
+<p>Maintenance Goblin brings selectable tasks, live output and local session reports together. Free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+<a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+</section>
+</section>
+</main>
+<footer>
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+<nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="windows-maintenance-checklist.html">Maintenance checklist</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+</footer>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSD TRIM vs Defrag: Windows Drive Care | Maintenance Goblin</title>
+  <meta name="description" content="Understand SSD TRIM versus hard-drive defragmentation, check the Windows Optimize Drives schedule, and see what Maintenance Goblin Drive Optimization runs.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/ssd-trim-windows-optimize-drives.html">
+<link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+<link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+<meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Should You Defrag an SSD? Windows TRIM and Optimize Drives">
+<meta property="og:description" content="Understand SSD TRIM versus hard-drive defragmentation, check the Windows Optimize Drives schedule, and see what Maintenance Goblin Drive Optimization runs.">
+<meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/ssd-trim-windows-optimize-drives.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+<meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+<meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Should You Defrag an SSD? Windows TRIM and Optimize Drives">
+<meta name="twitter:description" content="Understand SSD TRIM versus hard-drive defragmentation, check the Windows Optimize Drives schedule, and see what Maintenance Goblin Drive Optimization runs.">
+<meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+<meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Should You Defrag an SSD? Windows TRIM and Optimize Drives",
+      "description": "Understand SSD TRIM versus hard-drive defragmentation, check the Windows Optimize Drives schedule, and see what Maintenance Goblin Drive Optimization runs.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "author": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/ssd-trim-windows-optimize-drives.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png",
+      "inLanguage": "en",
+      "about": {
+        "@id": "https://uxillary.github.io/maintenance-goblin/#software"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Should I defrag my SSD?",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/ssd-trim-windows-optimize-drives.html"
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
+</header>
+<main id="main">
+<div class="article-header">
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / Drive optimisation</nav>
+<p class="eyebrow">Windows maintenance / Drive optimisation</p>
+<h1>Should You Defrag an SSD? Windows TRIM and Optimize Drives</h1>
+<p class="lede">Let Windows choose the operation for the drive type. SSD maintenance differs from traditional hard-drive defragmentation, and Windows already offers scheduled optimisation.</p>
+<p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+<div class="answer-grid">
+<div class="answer-card">
+<span class="guide-symbol">HDD</span>
+<h2>Defragmentation</h2>
+<p>Mechanical drives can benefit from reorganising fragmented files.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">SSD</span>
+<h2>TRIM / retrim</h2>
+<p>Windows can tell solid-state storage which blocks are no longer needed.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">Windows</span>
+<h2>Check the schedule</h2>
+<p>Review existing optimisation before adding more routine runs.</p>
+</div>
+</div>
+</div>
+<div class="article-layout">
+<article class="article-body">
+<section id="difference">
+<h2>SSD optimisation and HDD defragmentation differ</h2>
+<p>A mechanical hard drive reads data with moving parts, so file placement can affect access. An SSD stores data electronically and needs a different maintenance approach. Windows distinguishes the media type when choosing its optimisation work.</p>
+<p>TRIM tells supported storage which blocks are no longer needed after deletion; retrim sends that information again. It is not an undelete feature, file cleanup category or way to add capacity. Avoid treating a traditional defrag command as a universal SSD speed fix.</p>
+</section>
+<section id="windows">
+<h2>Check Optimize Drives in Windows first</h2>
+<ol>
+<li>Search Start for <strong>Defragment and Optimize Drives</strong> and open it.</li>
+<li>Review the drive's media type, current status and last-run information.</li>
+<li>Open <strong>Change settings</strong> to review the existing schedule and included drives.</li>
+<li>If you choose a manual operation, select the intended drive and let Windows complete the requested work.</li>
+</ol>
+<p>Windows provides automatic optimisation, so you may already have the routine maintenance you need. Microsoft documents a weekly default schedule. Check your PC's settings instead of assuming that optimisation has never run.</p>
+</section>
+<section id="goblin">
+<h2>What does Goblin’s Drive Optimization run?</h2>
+<p>Maintenance Goblin uses the Windows <code>defrag</code> command with <code>/O</code> on the system drive. Microsoft's definition of /O is to select the appropriate optimisation for the media type. The command name alone does not mean that Goblin forces traditional defragmentation on every SSD.</p>
+<p>Select only <strong>Drive Optimization</strong> if that is the task you intend to run, review the plan and approve administrator access when requested. Retain the output to see what Windows reported. The app currently targets the Windows system drive; use the Windows dialog to review other drives and schedules.</p>
+</section>
+<section id="timing">
+<h2>How often should you run it?</h2>
+<p>Start with Windows' existing schedule and status rather than adding a daily manual routine. There is no universal speed gain to promise from another run, particularly if Windows already maintains the drive.</p>
+<p>If an operation cannot run, record the exact message and check Microsoft's command documentation. Do not experiment with additional defrag flags to force a result you do not understand. The app's Stop after current task control waits for the current Windows operation to finish.</p>
+</section>
+<section id="next">
+<h2>Choose a different check for space or disk errors</h2>
+<p>For a nearly full drive, <a href="windows-disk-cleanup.html">review storage categories and cleanup options</a>. Drive optimisation does not remove your large downloads or uninstall unused applications.</p>
+<p>For file-system errors, read the <a href="chkdsk-read-only.html">read-only CHKDSK guide</a>. For unexplained slowdowns, start with the <a href="slow-windows-pc.html">slow PC checklist</a>. Optimisation is not a hardware health certificate or a replacement for keeping important files backed up.</p>
+</section>
+<section id="sources">
+<h2>Sources and scope</h2>
+<p>Written for the Maintenance Goblin project from the app’s documented commands and these Windows references. This guide explains the tools; it does not diagnose an individual PC.</p>
+<ul>
+<li>
+<a href="https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/defragment-optimize-your-data-drives-in-windows">Microsoft: defragment or optimise your data drives</a>
+</li>
+<li>
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/defrag">Microsoft Learn: defrag command and /O</a>
+</li>
+</ul>
+</section>
+</article>
+<aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#difference">SSD optimisation and HDD defragmentation differ</a>
+<a href="#windows">Check Optimize Drives in Windows first</a>
+<a href="#goblin">What does Goblin’s Drive Optimization run?</a>
+<a href="#timing">How often should you run it?</a>
+<a href="#next">Choose a different check for space or disk errors</a>
+<a href="#sources">Sources and scope</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
+</div>
+<section class="section related-guides">
+<p class="eyebrow">Keep investigating</p>
+<h2>Choose your next step.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="windows-disk-cleanup.html">
+<span class="guide-symbol">Storage</span>
+<h3>Low disk space? Make a clear cleanup plan.</h3>
+<p>Compare Disk Cleanup, temporary files and Storage Sense before removing anything.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="chkdsk-read-only.html">
+<span class="guide-symbol">Disk checks</span>
+<h3>Check disk errors without starting repairs</h3>
+<p>Understand CHKDSK read-only checks, what /f and /r change, and how to read disk-check results in Windows or the Maintenance Goblin GUI.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+<section class="guide-download" aria-labelledby="try-goblin">
+<div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Prefer a clearer way to run Windows maintenance?</h2>
+<p>Maintenance Goblin brings selectable tasks, live output and local session reports together. Free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+<a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+</section>
+</section>
+</main>
+<footer>
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+<nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="windows-maintenance-checklist.html">Maintenance checklist</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+</footer>
+</body>
+</html>

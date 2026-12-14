@@ -104,10 +104,28 @@ details summary::marker { color: var(--accent); }
 .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 .guide-card { display: flex; flex-direction: column; padding: 2rem; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, var(--surface-2), var(--surface)); text-decoration: none; }
 .guide-card:hover { border-color: var(--accent); color: var(--text); }
+.guide-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .guide-symbol { color: var(--accent); font-size: .75rem; letter-spacing: .12em; }
 .guide-card h3 { max-width: 22ch; margin: 1.5rem 0 .5rem; font-size: 1.6rem; line-height: 1.2; letter-spacing: -.03em; }
 .guide-card p { color: var(--muted); margin: 0 0 2rem; }
 .guide-link { display: flex; justify-content: space-between; gap: 1rem; margin-top: auto; color: var(--accent); font-size: .9rem; }
+.guide-updates { margin: 2rem 0; padding: 1.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.guide-updates ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.guide-updates a { display: block; font-weight: 700; text-decoration: none; line-height: 1.5; }
+.guide-updates a > span:first-child { display: block; margin-bottom: .5rem; color: var(--muted); font-size: .78rem; font-weight: 500; }
+.guide-updates a > span:last-child { color: var(--accent); }
+.guide-library { padding-top: 2.5rem; }
+.guide-library > .guide-grid, .related-guides > .guide-grid { margin-top: 2rem; }
+.guide-library > .article-note { margin-top: 2rem; color: var(--muted); }
+.guide-library > .article-note strong { color: var(--text); }
+.answer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.5rem; }
+.answer-card { min-width: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.answer-card h2 { margin: .7rem 0 .5rem; font-size: 1.15rem; line-height: 1.3; }
+.answer-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+.guide-download { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: center; margin-top: 3rem; padding: 2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.guide-download h2 { max-width: 24ch; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.guide-download p:not(.eyebrow) { color: var(--muted); }
+.guide-download .button { max-width: 260px; }
 .article-header, .article-layout { max-width: var(--max); margin: auto; padding: 3.5rem 1.5rem; }
 .breadcrumbs { margin-bottom: 2.5rem; color: var(--muted); font-size: .85rem; }
 .breadcrumbs a { text-decoration: none; }
@@ -149,6 +167,12 @@ figcaption span { color: var(--muted); font-size: .88rem; }
 .download { margin-top: 6rem; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 3rem 5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 .download .button { margin-top: .8rem; }
 .download-note { margin: .7rem 0 0; font-size: .8rem; }
+.download-help { margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.download-help p, .download-help li { font-size: .9rem; color: var(--muted); }
+.download-help ol { padding-left: 1.3rem; }
+.download-help pre { max-width: 100%; padding: .75rem; overflow-x: auto; background: var(--surface); font-size: .8rem; }
+.download-help code { overflow-wrap: anywhere; }
+.download > div { min-width: 0; }
 .download-details { padding: 1.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .download-details h3 { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; font-size: 1rem; }
 .download-details h3 i { width: 1em; color: var(--accent); text-align: center; }
@@ -183,6 +207,7 @@ footer nav { grid-column: 2; justify-content: flex-end; }
   .hero { min-height: auto; padding-top: 4rem; grid-template-columns: 1fr; gap: 3rem; }
   .article-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .article-toc { position: static; grid-row: 1; margin-bottom: 2rem; }
+  .guide-download { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .intro, .download, .about { grid-template-columns: 1fr; gap: 2rem; }
   .feature-grid, .detail-grid { grid-template-columns: repeat(2, 1fr); }
   .download-details, .link-list, .about .support-link { grid-column: auto; }
@@ -203,6 +228,11 @@ footer nav { grid-column: 2; justify-content: flex-end; }
   .platform .platform-icon { grid-row: 1 / 4; }
   .platform .platform-separator { display: none; }
   .feature-grid, .detail-grid, .tool-grid, .faq-list, .screenshots, .guide-grid { grid-template-columns: 1fr; }
+  .answer-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-updates ul { grid-template-columns: minmax(0, 1fr); }
+  .article-header { padding: 2.5rem 1rem; }
+  .article-layout { padding-inline: 1rem; }
+  .guide-download { padding: 1.25rem; }
   .feature-card { min-height: auto; }
   .trust { margin-inline: 1rem; padding: 1.5rem; grid-template-columns: 1fr; }
   .download { margin: 4rem 1rem 0; padding: 2rem 1.25rem; }

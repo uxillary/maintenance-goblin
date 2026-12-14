@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slow Windows PC? Troubleshooting Checklist | Maintenance Goblin</title>
+  <meta name="description" content="Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#141c20">
+  <link rel="canonical" href="https://uxillary.github.io/maintenance-goblin/guides/slow-windows-pc.html">
+<link rel="icon" href="../img/goblin.ico?v=3" type="image/x-icon">
+<link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="article">
+<meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Slow Windows 11 PC? A Practical Troubleshooting Checklist">
+<meta property="og:description" content="Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.">
+<meta property="og:url" content="https://uxillary.github.io/maintenance-goblin/guides/slow-windows-pc.html">
+  <meta property="og:site_name" content="Maintenance Goblin">
+<meta property="og:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+<meta property="og:image:alt" content="Maintenance Goblin green mascot">
+  <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Slow Windows 11 PC? A Practical Troubleshooting Checklist">
+<meta name="twitter:description" content="Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.">
+<meta name="twitter:image" content="https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png">
+<meta name="twitter:image:alt" content="Maintenance Goblin green mascot">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Slow Windows 11 PC? A Practical Troubleshooting Checklist",
+      "description": "Find what is slowing your Windows PC: startup apps, CPU, memory, low storage or system errors. A practical checklist with built-in tools and clear next steps.",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "author": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Maintenance Goblin project",
+        "url": "https://github.com/uxillary/maintenance-goblin"
+      },
+      "mainEntityOfPage": "https://uxillary.github.io/maintenance-goblin/guides/slow-windows-pc.html",
+      "image": "https://uxillary.github.io/maintenance-goblin/img/goblin-flat.png",
+      "inLanguage": "en",
+      "about": {
+        "@id": "https://uxillary.github.io/maintenance-goblin/#software"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Maintenance Goblin",
+          "item": "https://uxillary.github.io/maintenance-goblin/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows maintenance guides",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Why is my Windows PC slow?",
+          "item": "https://uxillary.github.io/maintenance-goblin/guides/slow-windows-pc.html"
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<nav aria-label="Main navigation">
+<a href="../#features">The app</a>
+<a href="./">Guides</a>
+<a href="../#download">Download</a>
+</nav>
+</header>
+<main id="main">
+<div class="article-header">
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+<a href="../">Home</a> / <a href="./">Guides</a> / Troubleshooting</nav>
+<p class="eyebrow">Windows maintenance / Troubleshooting</p>
+<h1>Slow Windows 11 PC? A Practical Troubleshooting Checklist</h1>
+<p class="lede">Start with Task Manager and free storage. Identify the resource under pressure before choosing a cleanup or repair task.</p>
+<p class="article-meta">By the <a href="https://github.com/uxillary/maintenance-goblin">Maintenance Goblin project</a> · Published <time datetime="2026-12-14">14 December 2026</time> · Windows 10 &amp; 11</p>
+<div class="answer-grid">
+<div class="answer-card">
+<span class="guide-symbol">01 / Observe</span>
+<h2>CPU, memory or disk?</h2>
+<p>Check which resource stays busy while the slowdown happens.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">02 / Match</span>
+<h2>Choose one next step</h2>
+<p>Storage cleanup and Windows file repair solve different problems.</p>
+</div>
+<div class="answer-card">
+<span class="guide-symbol">03 / Recheck</span>
+<h2>Try the same task again</h2>
+<p>Compare the original symptom after each change.</p>
+</div>
+</div>
+</div>
+<div class="article-layout">
+<article class="article-body">
+<section id="start">
+<h2>Start with the symptom</h2>
+<p>Is the whole PC slow, just one application, or only the first few minutes after signing in? Note when it started and what changed. Save your work, restart once, then try the same task again. An update or a busy application can create a temporary slowdown; a persistent problem deserves a closer look.</p>
+<p>A percentage alone is not a diagnosis. High usage during a game, export or Windows update can be expected. Compare what happens at idle with what happens during the problem.</p>
+</section>
+<section id="task-manager">
+<h2>Use Task Manager to find the bottleneck</h2>
+<p>Press <strong>Ctrl + Shift + Esc</strong> to open Task Manager. On <strong>Processes</strong>, sort by CPU, Memory and Disk in turn. Look for an application that stays unusually busy. Save work before closing a known application; leave unfamiliar Windows processes alone while you investigate.</p>
+<table>
+<caption>Match the observation to a useful next check.</caption>
+<thead>
+<tr>
+<th scope="col">What you see</th>
+<th scope="col">What to check next</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">CPU stays busy</th>
+<td>Identify the process. Let legitimate updates finish; check a persistently busy app's own support guidance.</td>
+</tr>
+<tr>
+<th scope="row">Memory stays nearly full</th>
+<td>Close unused apps and browser tabs. Reopen only what you need and compare.</td>
+</tr>
+<tr>
+<th scope="row">Disk stays busy</th>
+<td>Look at the process using it and free capacity. High activity does not by itself prove a failing drive.</td>
+</tr>
+<tr>
+<th scope="row">Slow sign-in</th>
+<td>Review Startup apps. Disable only optional apps you recognise and do not need at sign-in.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="storage">
+<h2>Check free space before running repairs</h2>
+<p>Open <strong>Settings → System → Storage</strong>. If the system drive has little room left, inspect its categories and follow the <a href="windows-disk-cleanup.html">Windows disk cleanup guide</a>. Large installed apps or personal files may account for more space than temporary files.</p>
+<p>A cleanup cannot add RAM or fix a demanding program. If you suspect malware, use Windows Security and its Microsoft Defender scan options. Keep Windows and applications updated; a maintenance utility does not replace security updates.</p>
+</section>
+<section id="repair">
+<h2>When are SFC and DISM relevant?</h2>
+<p>If Windows features fail or messages point to damaged system files, <a href="windows-system-file-repair.html">DISM followed by SFC</a> may be an appropriate repair path. Running every scan because an app feels slow adds work without establishing the cause.</p>
+<p>If files become unreadable, the drive disappears, or errors keep returning, protect important data and seek storage or hardware advice. Repeated cleanup and repair runs are not a backup strategy.</p>
+</section>
+<section id="goblin">
+<h2>Use Maintenance Goblin to organise the checks</h2>
+<p>Open <strong>Quick Check</strong> for a read-only snapshot, then review <strong>Diagnostics</strong>. Overview shows current CPU, memory and system-drive capacity. Those readings can help you decide what to investigate; they do not score the health of your PC or identify every busy process.</p>
+<p>If the evidence points to cleanup or Windows repair, select the relevant tasks, review the confirmation and run that plan. Keep the result in History or export a report, then repeat the activity that was slow. Task Manager remains the right place to investigate individual processes.</p>
+</section>
+<section id="focused-checks"><h2>Follow a more specific symptom</h2><p>If Task Manager keeps showing a busy disk, follow the <a href="100-percent-disk-usage-windows.html">100% disk usage guide</a> to separate activity from used capacity. For crashes, start with <a href="windows-crash-history-reliability-monitor.html">Reliability Monitor and the event timeline</a>. If a memory test is justified, learn <a href="windows-memory-diagnostic-results.html">how to run Windows Memory Diagnostic and find its result</a>.</p></section>
+<section id="sources">
+<h2>Sources and scope</h2>
+<p>Written for the Maintenance Goblin project from the app’s documented commands and these Windows references. This guide explains the tools; it does not diagnose an individual PC.</p>
+<ul>
+<li>
+<a href="https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows">Microsoft: tips to improve PC performance</a>
+</li>
+</ul>
+</section>
+</article>
+<aside class="article-toc" aria-label="On this page">
+<h2>In this guide</h2>
+<a href="#start">Start with the symptom</a>
+<a href="#task-manager">Use Task Manager to find the bottleneck</a>
+<a href="#storage">Check free space before running repairs</a>
+<a href="#repair">When are SFC and DISM relevant?</a>
+<a href="#goblin">Use Maintenance Goblin to organise the checks</a>
+<a href="#sources">Sources and scope</a>
+<a href="#focused-checks">Disk activity, crashes and memory tests</a>
+<a class="button primary" href="../#download">Get Maintenance Goblin</a>
+</aside>
+</div>
+<section class="section related-guides">
+<p class="eyebrow">Keep investigating</p>
+<h2>Choose your next step.</h2>
+<div class="guide-grid">
+<a class="guide-card" href="windows-disk-cleanup.html">
+<span class="guide-symbol">Storage</span>
+<h3>Low disk space? Make a clear cleanup plan.</h3>
+<p>Compare Disk Cleanup, temporary files and Storage Sense before removing anything.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+<a class="guide-card" href="windows-system-file-repair.html">
+<span class="guide-symbol">Windows repair</span>
+<h3>SFC vs DISM: which should you run?</h3>
+<p>Repair Windows system files, choose the command order and understand the result.</p>
+<span class="guide-link">Read the guide <span aria-hidden="true">↗</span>
+</span>
+</a>
+</div>
+<section class="guide-download" aria-labelledby="try-goblin">
+<div>
+<p class="eyebrow">The tools, in one dashboard</p>
+<h2 id="try-goblin">Prefer a clearer way to run Windows maintenance?</h2>
+<p>Maintenance Goblin brings selectable tasks, live output and local session reports together. Free and open source, with no ads or telemetry.</p>
+<p class="download-note">Windows 10 / 11 x64 · Standalone executable · v0.3.0 is unsigned; Windows may show a publisher warning.</p>
+</div>
+<a class="button primary" href="../#download">Review the Windows download <span aria-hidden="true">↗</span>
+</a>
+</section>
+</section>
+</main>
+<footer>
+<a class="brand" href="../" aria-label="Maintenance Goblin home">
+<img src="../img/goblin-flat.png" width="48" height="48" alt="">
+<span class="wordmark">
+<span>Maintenance</span>
+<strong>Goblin</strong>
+</span>
+</a>
+<p>PC care, made clear.</p>
+<nav aria-label="Footer navigation">
+<a href="./">All guides</a>
+<a href="windows-maintenance-checklist.html">Maintenance checklist</a>
+<a href="https://github.com/uxillary/maintenance-goblin">Source code</a>
+<a href="../#download">Download v0.3.0</a>
+</nav>
+</footer>
+</body>
+</html>
