@@ -1,10 +1,12 @@
 # M05A / M05A.1 — Windows release acceptance
 
-Updated 2026-12-03. **v0.3.0; feature freeze maintained.** Baseline M05A evidence is retained below; M05A.1 adds release-blocker fixes on source 94979c8. No framework migration, distribution-format change, real maintenance, restart, credential change, signing or publication was performed.
+Updated 2026-12-14. **v0.3.0; feature freeze maintained.** Earlier milestone evidence is retained below. The owner explicitly approved unsigned publication after reviewing the signing choice; this does not convert unverified acceptance checks into passes. No framework migration, distribution-format change, real maintenance, restart, credential change or signing was performed during release preparation.
 
-## Release preparation — 2026-12-14
+## Owner-approved unsigned release — 2026-12-14
 
-The owner approved proceeding toward release after local testing. The exact tested v0.3.0 executable and checksum below are being prepared as a GitHub draft, with updated notes/source documentation. Repository signing secret/variable names were checked: none are configured. The production signing workflow remains fail-closed. Publishing this unsigned candidate requires an explicit owner exception to that signing requirement; no signing or public release is claimed. Previously unverified accessibility, DPI and clean-machine coverage is not relabelled as passed. Website version/download changes remain pending publication.
+The owner approved release after local testing, then explicitly answered “publish please” to the unsigned-versus-signing choice. [v0.3.0](https://github.com/uxillary/maintenance-goblin/releases/tag/v0.3.0) distributes the exact tested executable below and its checksum as a manual, version-specific exception. Repository signing secret/variable names were checked: none are configured. Signing scripts and the automated production workflow remain fail-closed for future builds. The website/download metadata now identifies v0.3.0 and discloses the unsigned build. Previously unverified accessibility, DPI and clean-machine coverage remains unverified; publication is an owner decision, not a technical acceptance pass.
+
+Release preparation reused the 134-test baseline and 42 focused regressions; three release-metadata checks also passed. The GitHub draft's executable and checksum asset digests matched the local tested files before publication. Artifact identity is unchanged; no rebuild or signing was performed for publication.
 
 ## UAC handoff follow-up — 2026-12-14
 
@@ -84,4 +86,4 @@ The UIA inspection service failed with “unknown or expired node_repl continuat
 
 ## Release readiness verdict
 
-**NO-GO for public release.** Package vulnerability auditing, local Defender uncertainty and the confirmed keyboard defects are resolved within their measured scope. Accessibility semantics, trusted signing and owner-assisted Windows/UAC/DPI/clean-machine acceptance remain open. The unsigned candidate is available for those checks; rebuilding/signing requires renewed final-artifact hash and scan verification.
+**Owner-approved unsigned v0.3.0 publication; full technical acceptance remains incomplete.** Package vulnerability auditing, local Defender uncertainty and the confirmed keyboard defects are resolved within their measured scope. Accessibility semantics, trusted signing and owner-assisted Windows/UAC/DPI/clean-machine acceptance remain open. The owner explicitly accepted publication with those limitations; they are not reported as passed. Future rebuilding/signing requires renewed final-artifact hash and scan verification, and automated production signing remains mandatory.
