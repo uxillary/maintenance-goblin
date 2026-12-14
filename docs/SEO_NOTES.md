@@ -96,4 +96,35 @@ Deleted the following obsolete GitHub branches after verifying each tip was an a
 
 Removed the two corresponding local feature branches with Git's merged-branch check. The checkout is now on `main`, tracking `origin/main`; no other worktrees were present.
 
-Publication evidence: [GitHub Pages run 49371037506](https://github.com/uxillary/maintenance-goblin/actions/runs/49371037506) completed successfully for content commit `34363cf`. All twelve public HTML pages, `styles.css` and `sitemap.xml` returned HTTP 200 and matched the reviewed local files after LF normalisation. Local heading/metadata/schema/link/sitemap validation also passed for twelve pages and 336 references. Live verification evidence is stored locally at `build/seo-live-verification-20261214.json`. Search Console submission, indexing and organic performance remain unverified.
+Publication evidence: [GitHub Pages run 49371037506](https://github.com/uxillary/maintenance-goblin/actions/runs/49371037506) completed successfully for content commit `34363cf`. All twelve public HTML pages, `styles.css` and `sitemap.xml` returned HTTP 200 and matched the reviewed local files after LF normalisation. Local heading/metadata/schema/link/sitemap validation also passed for twelve pages and 336 references. Live verification evidence is stored locally at `build/seo-live-verification-20261214.json`. Search Console setup and the first indexing inspection are recorded below; organic performance remains unmeasured.
+
+## Google Search Console setup and indexing baseline — 14 December 2026
+
+Created the exact URL-prefix property `https://uxillary.github.io/maintenance-goblin/` in the owner's existing Search Console account. Google confirmed **Ownership verified** using the homepage HTML tag. The tag was published in commit `0cdd89a927a1a2bad4510be4a6d4cc9637913a05`; [Pages run 49373808247](https://github.com/uxillary/maintenance-goblin/actions/runs/49373808247) succeeded and the live homepage returned the expected tag. Keep that tag in place to retain verification.
+
+Submitted `https://uxillary.github.io/maintenance-goblin/sitemap.xml`. Google displayed **Sitemap submitted successfully**. The sitemap report subsequently showed **Couldn't fetch**, type Unknown and zero discovered pages; this is not recorded as successful sitemap processing. The exact submitted URL includes the project subpath.
+
+Investigated that status without changing the already-valid sitemap. It returned HTTP 200 with `application/xml`, no `X-Robots-Tag`, and twelve valid URL entries. Host-root `robots.txt` returned 404, with no host-wide disallow rule observed. More decisively, Google's live URL inspection of the sitemap at **19:40:41 GMT on 14 December 2026** reported **URL is available to Google**, **Crawl allowed: Yes**, **Page fetch: Successful**, and **Indexing allowed: Yes**, using Google Inspection Tool smartphone. This confirms live fetch access; it does not mean the separate sitemap processor has finished or that any article is indexed. The sitemap XML itself was not submitted for indexing.
+
+Inspected all twelve site pages through authenticated URL Inspection. Every page reported **Page is not indexed: URL is unknown to Google** at the time of inspection. The newly created property's aggregate reports also displayed **Processing data, please check again in a day or so**. Those messages are the initial baseline, not proof of a technical rejection or a promise that Google will index the pages.
+
+| Inspected page (relative to the property) | Individual indexing request outcome |
+| --- | --- |
+| `guides/` | Accepted: Indexing requested |
+| `guides/windows-maintenance-checklist.html` | Accepted: Indexing requested |
+| `guides/slow-windows-pc.html` | Accepted: Indexing requested |
+| `guides/delete-temporary-files-windows.html` | Accepted: Indexing requested |
+| `guides/chkdsk-read-only.html` | Accepted: Indexing requested |
+| `guides/ssd-trim-windows-optimize-drives.html` | Accepted: Indexing requested |
+| `guides/100-percent-disk-usage-windows.html` | Accepted: Indexing requested |
+| `guides/windows-crash-history-reliability-monitor.html` | Accepted: Indexing requested |
+| `guides/windows-memory-diagnostic-results.html` | Accepted: Indexing requested |
+| Homepage `/` | Google returned: We had a problem submitting your indexing request. Please try again later. No accepted-request claim. |
+| `guides/windows-system-file-repair.html` | Inspected; included in sitemap; no separate request made |
+| `guides/windows-disk-cleanup.html` | Inspected; included in sitemap; no separate request made |
+
+Google confirmed that each of the nine accepted URLs was added to a priority crawl queue and that repeated requests do not change queue priority. Requests are not indexing confirmations. All eight newly added articles plus their guide hub have accepted requests. No CAPTCHA challenge was completed, and the homepage error was not repeatedly retried.
+
+Next review: check the sitemap's processed status/discovered URLs and the nine requested URLs after Google has had time to crawl; review the homepage error again if needed. Keep the same sitemap URL. Use any subsequently reported exclusion reason and selected canonical to guide changes rather than deleting and resubmitting the sitemap or issuing duplicate requests. No scheduled automation was created.
+
+[Open this property's sitemap report](https://search.google.com/search-console/sitemaps?resource_id=https%3A%2F%2Fuxillary.github.io%2Fmaintenance-goblin%2F). See [Google's Sitemaps report documentation](https://support.google.com/webmasters/answer/7451001) and [Google Search Central community guidance on the initial Couldn't fetch message](https://support.google.com/webmasters/thread/466845061/sitemap-shows-%E2%80%9Ccouldn%E2%80%99t-fetch%E2%80%9D-despite-successful-200-ok-live-test?hl=en-gb); neither replaces the actual processing and inspection results recorded above.
