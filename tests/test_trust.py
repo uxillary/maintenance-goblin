@@ -1,6 +1,7 @@
 """Permissions, update and production packaging regression checks."""
 import io
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -69,6 +70,45 @@ class TrustTests(unittest.TestCase):
             app.main()
         elevate.assert_not_called()
 
+    def test_frozen_handoff_uses_independent_extraction_and_restores_environment(self):
+        key = 'PYINSTALLER_RESET_ENVIRONMENT'
+        for previous in (None, '0'):
+            for result in (42, 5, OSError('launch failed')):
+                with self.subTest(previous=previous, result=result), \
+                     patch.dict(os.environ), patch.object(sys, 'frozen', True, create=True):
+                    if previous is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = previous
+                    shell = MagicMock()
+                    def execute(*args):
+                        self.assertEqual(os.environ.get(key), '1')
+                        self.assertEqual(args[3], '--selected-task "SFC Scan"')
+                        if isinstance(result, OSError):
+                            raise result
+                        return result
+                    shell.ShellExecuteW.side_effect = execute
+                    with patch.object(app.ctypes, 'windll', SimpleNamespace(shell32=shell), create=True):
+                        self.assertEqual(app.request_elevation(['--selected-task', 'SFC Scan']), result == 42)
+                    self.assertEqual(os.environ.get(key), previous)
+
+    def test_resume_rejects_changed_plan_or_missing_administrator_rights(self):
+        task = app.TASKS[0]
+        variables = {t.label: MagicMock() for t in app.TASKS}
+        for t in app.TASKS:
+            variables[t.label].get.return_value = t == task
+        ui = {'task_vars': variables, 'status_var': MagicMock(), 'confirm_plan': MagicMock()}
+        for admin, simulation, plan in ((False, False, (task.label,)),
+                                        (True, False, (app.TASKS[1].label,)),
+                                        (True, True, (task.label,))):
+            with self.subTest(admin=admin, simulation=simulation, plan=plan), \
+                 patch.object(app, 'is_admin', return_value=admin), \
+                 patch.object(app, 'TEST_MODE', simulation), patch.object(app, 'run_task') as run:
+                app.run_selected_tasks(ui, approved_plan=plan)
+                self.assertIn('No tasks started', ui['status_var'].set.call_args.args[0])
+                ui['confirm_plan'].assert_not_called()
+                run.assert_not_called()
+
     def test_cancelled_gui_elevation_preserves_selection(self):
         task = app.TASKS[0]
         variables = {t.label: MagicMock() for t in app.TASKS}
@@ -78,7 +118,7 @@ class TrustTests(unittest.TestCase):
         with patch.object(app, "needs_elevation", return_value=True), \
              patch.object(app, "request_elevation", return_value=False) as elevate:
             app.run_selected_tasks(ui)
-        elevate.assert_called_once_with(["--selected-task", task.label])
+        elevate.assert_called_once_with(["--continue-approved-plan", "--selected-task", task.label])
         ui["root"].destroy.assert_not_called()
         self.assertIn("cancelled", ui["status_var"].set.call_args.args[0])
         for variable in variables.values():

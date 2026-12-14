@@ -30,12 +30,18 @@ class Panel(ttk.Frame):
         self.backdrop.tk.call('lower', self.backdrop._w)
         self.bind('<Configure>', lambda _event: self.repaint())
         self._render_key = None
+        self.active = False
+        self.repaint()
+
+    def set_active(self, active):
+        self.active = bool(active)
         self.repaint()
 
     def repaint(self):
         c = tokens(self.winfo_toplevel().style.theme_use())
         w,h = self.winfo_width(),self.winfo_height()
-        key = (w,h,c['bg'],c['surface'],c['border'])
+        border = c['accent'] if self.active else c['border']
+        key = (w,h,c['bg'],c['surface'],border,self.active)
         if key==self._render_key or min(w,h)<2:
             return
         self._render_key = key
@@ -45,7 +51,7 @@ class Panel(ttk.Frame):
         surface=Image.new('RGB',(w*scale,h*scale),c['bg'])
         draw=ImageDraw.Draw(surface)
         draw.rounded_rectangle((1,1,w*scale-2,h*scale-2),radius=16*scale,
-                               fill=c['surface'],outline=c['border'],width=scale)
+                               fill=c['surface'],outline=border,width=(2 if self.active else 1)*scale)
         self._surface_image=ImageTk.PhotoImage(surface.resize((w,h),Image.Resampling.LANCZOS),master=self)
         self.backdrop.create_image(0,0,image=self._surface_image,anchor='nw')
 
@@ -154,6 +160,52 @@ class UsageMeter(tk.Canvas):
         self._meter_image=ImageTk.PhotoImage(surface.resize((w,h),Image.Resampling.LANCZOS),master=self)
         self.delete('all')
         self.create_image(0,0,image=self._meter_image,anchor='nw')
+
+
+class ActivityMeter(UsageMeter):
+    """Rounded measured progress, or an explicitly indeterminate activity sweep."""
+    def __init__(self, parent, **kwargs):
+        self.mode = 'indeterminate'
+        self._job = None
+        self._offset = 0
+        super().__init__(parent,maximum=100,**kwargs)
+        self.bind('<Destroy>',lambda event:self.stop() if event.widget is self else None)
+
+    def configure(self, cnf=None, **kwargs):
+        if isinstance(cnf,dict):
+            kwargs={**cnf,**kwargs}
+            cnf=None
+        self.mode=kwargs.pop('mode',self.mode)
+        return super().configure(cnf,**kwargs)
+
+    config=configure
+
+    def cget(self, name):
+        return self.mode if name=='mode' else super().cget(name)
+
+    def start(self, interval=80):
+        self.stop()
+        def tick():
+            self._offset=(self._offset+.035)%1
+            self.redraw()
+            self._job=self.after(max(60,interval),tick)
+        tick()
+
+    def stop(self):
+        if self._job:
+            self.after_cancel(self._job)
+            self._job=None
+
+    def redraw(self):
+        if self.mode=='determinate':
+            return super().redraw()
+        c=tokens(self.winfo_toplevel().style.theme_use())
+        tk.Canvas.configure(self,background=c['surface'])
+        width=max(8,self.winfo_width())
+        self.delete('all')
+        self.create_line(3,3,width-3,3,width=6,fill=c['border'],capstyle='round')
+        start=3+self._offset*max(1,width-50)
+        self.create_line(start,3,min(width-3,start+width*.2),3,width=6,fill=c['accent'],capstyle='round')
 
 
 class UsageRing(tk.Canvas):

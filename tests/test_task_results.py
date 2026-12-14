@@ -142,7 +142,23 @@ class TaskResultTests(unittest.TestCase):
             code, out, err = app.stream_command(task, self.log, {})
         self.assertEqual((code, out, err), (7, "50%\r100%\n", "warning\n"))
         self.assertFalse(popen.call_args.kwargs["shell"])
+        self.assertEqual(popen.call_args.kwargs['creationflags'],getattr(subprocess,'CREATE_NO_WINDOW',0))
         self.assertIn("50%", "".join(self.log.messages))
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows console behavior')
+    def test_hidden_console_preserves_live_stdout_and_stderr(self):
+        task = next(t for t in app.TASKS if t.label == 'DISM Health Restore')
+        # Only a benign Python child runs, never a maintenance executable.
+        command = [sys.executable,'-c',
+                   "import ctypes,sys; print('console='+str(ctypes.windll.kernel32.GetConsoleWindow())); "
+                   "print('captured output'); print('captured error',file=sys.stderr)"]
+        with patch.object(app,'command_args',return_value=command):
+            code, stdout, stderr = app.stream_command(task,self.log,{})
+        self.assertEqual(code,0)
+        self.assertIn('console=0',stdout)
+        self.assertIn('captured output',stdout)
+        self.assertIn('captured error',stderr)
+        self.assertIn('[stderr] captured error',''.join(self.log.messages))
 
     def test_dynamic_drive_and_order(self) -> None:
         with patch.object(app, "system_drive", return_value="D:"):

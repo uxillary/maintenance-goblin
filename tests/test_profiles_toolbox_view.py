@@ -95,13 +95,32 @@ class ProfilesToolboxViewTests(TkTestCase):
             elevate.assert_not_called()
             run.assert_not_called()
             self.assertLess(confirm.call_args.args[1].index('• DISM'),confirm.call_args.args[1].index('• SFC'))
+            self.assertIn('close and reopen',confirm.call_args.args[1])
+            self.assertIn('Your confirmed plan will start',confirm.call_args.args[1])
             confirm.return_value = True
             app.run_selected_tasks(ui)
-            elevate.assert_called_once_with(['--selected-task','DISM Health Restore','--selected-task','SFC Scan'])
+            elevate.assert_called_once_with(['--continue-approved-plan','--selected-task','DISM Health Restore','--selected-task','SFC Scan'])
             run.assert_not_called()
             self.assertEqual(controls.selected(),('DISM Health Restore','SFC Scan'))
             self.assertIn('Elevation cancelled',ui['status_var'].get())
             self.assertEqual(ui['history_view'].records,[])
+        self.assertFalse(errors)
+
+    def test_approved_handoff_starts_exact_plan_once_without_second_confirmation(self):
+        plan = ('DISM Health Restore', 'SFC Scan')
+        root,ui,_,errors,_ = self.make_ui(simulation=False, initial=plan)
+        with patch.object(app,'is_admin',return_value=True), \
+             patch.object(app,'needs_elevation',return_value=False), \
+             patch.object(app,'run_task',return_value=app.TaskResult('successful','Mocked result; no command run.')) as run, \
+             patch.object(profiles_view.messagebox,'askyesno') as confirm, \
+             patch.object(app,'request_elevation') as elevate:
+            app.run_selected_tasks(ui, approved_plan=plan)
+            app.run_selected_tasks(ui, approved_plan=plan)  # Active-session guard.
+            self.wait(root,lambda:not ui['session_active'])
+            self.assertEqual([call.args[0].label for call in run.call_args_list],list(plan))
+            confirm.assert_not_called()
+            elevate.assert_not_called()
+            self.assertEqual(len(ui['history_view'].records),1)
         self.assertFalse(errors)
 
     def test_simulated_profile_execution_keeps_order_locks_controls_and_isolates_history(self):

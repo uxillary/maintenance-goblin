@@ -106,8 +106,12 @@ class ProfileControls:
     def details(self):
         messagebox.showinfo('Maintenance profile',self.plan_text(),parent=self.ui['root'])
 
-    def confirm(self, _selected):
-        return messagebox.askyesno('Run this maintenance plan?',self.plan_text()+'\n\nRun these selected tasks?',parent=self.ui['root'],default='no')
+    def confirm(self, selected):
+        handoff = ('\n\nIf Windows asks for administrator permission, this dashboard will close and reopen '
+                   'with your selection. Your confirmed plan will start in the administrator dashboard '
+                   'after you approve Windows’ prompt. You do not need to press Run again.'
+                   if any(task.label in self.admin_tasks for task in selected) else '')
+        return messagebox.askyesno('Run this maintenance plan?',self.plan_text()+handoff+'\n\nRun these selected tasks?',parent=self.ui['root'],default='no')
 
     def save(self):
         if self.ui.get('session_active'):

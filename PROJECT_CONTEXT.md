@@ -8,6 +8,8 @@ Maintenance Goblin is a lightweight Windows 10/11 desktop maintenance utility wr
 - Entry point: `src/maintenance_goblin.py`
 - Release artifact: `MaintenanceGoblin.exe`
 
+Release preparation (2026-12-14): the owner approved proceeding after local v0.3.0 testing. The exact tested unsigned candidate is `dist/uac-fix/MaintenanceGoblin.exe`, SHA-256 `76d1a5dfb7418827e6e79088ab464743e719d7156017bb4c976d78427e59f975`. Source/release-note updates are being prepared with a GitHub draft. No repository signing secrets/variables are configured; production signing stays fail-closed, and an unsigned publication needs an explicit owner exception. Public download/website version changes wait for publication. Outstanding checks remain recorded in `docs/M05A_ACCEPTANCE.md`.
+
 The visual identity is approachable and slightly playful, but system operations, warnings, and errors must remain accurate and professional.
 
 ## Current implementation
@@ -41,7 +43,7 @@ The application currently provides:
 - A Windows Toolbox with nine native utilities/settings targets, contextual guidance, explicit launches and a restart warning for Memory Diagnostic; Diagnostics links select related Toolbox guidance
 - A Settings view with Slate, Charcoal and Daylight themes, launch-at-sign-in control, and the local achievement Gallery
 - Dashboard opens without elevation; SFC, DISM, CHKDSK, and optimization request administrator access on Run. Clear Temp and Disk Cleanup do not require application elevation.
-- Elevated GUI handoff preserves selected tasks and requires Run again; cancelled UAC starts no tasks. CLI/silent retain explicit maintenance invocation.
+- Elevated GUI handoff preserves the reviewed task selection and continues it after UAC approval without a second Run click; cancelled UAC starts no tasks. CLI/silent retain explicit maintenance invocation.
 - Real GUI maintenance confirms the selected plan before elevation/execution; profile selection never starts it, and Quick Check collects diagnostics only
 - A safe `--test` mode that simulates tasks without elevation, maintenance changes, or achievement writes
 - Launch-at-sign-in opens the dashboard without maintenance; overlapping dashboard sessions are blocked
@@ -221,7 +223,7 @@ Overview's existing scrolling plan now includes a profile selector, concise purp
 
 Quick Check clears maintenance selections and changes the primary action to Collect Quick Check. Only that explicit action refreshes existing Diagnostics; selecting the profile itself starts nothing. The Quick Check branch precedes maintenance confirmation, elevation, history and execution, and records no maintenance session. Editing its task checkboxes changes to Custom. Windows Repair selects DISM then SFC. Storage Maintenance selects read-only CHKDSK, Clear Temp, Disk Cleanup and Windows media-aware optimization. Full Maintenance selects all existing tasks. Repairs/cleanup keep their established effects, target-drive resolution, ordering, output interpretation and safe-stop behavior.
 
-Real GUI maintenance presents a default-No plan confirmation with the current operations in execution order, access requirement, duration and modification guidance before the existing UAC/execution flow. Cancellation starts nothing. An accepted elevated handoff still requires Run again; no profile data or arbitrary path is passed to the elevated instance. CLI/silent explicit invocation and same-account history storage are unchanged. Simulation skips real-maintenance confirmation and uses existing simulated execution/history.
+Real GUI maintenance presents a default-No plan confirmation with the current operations in execution order, access requirement, duration and modification guidance before the existing UAC/execution flow. Cancellation starts nothing. An accepted elevated handoff now continues that exact reviewed selection without a second Run click or confirmation. Continuation requires explicit handoff arguments, administrator rights and a matching allowlisted selection; ordinary startup, selected-task arguments alone and simulation start nothing automatically. No profile data or arbitrary path is passed to the elevated instance. Frozen replacement processes request independent PyInstaller extraction before the original exits. CLI/silent explicit invocation and same-account history storage are unchanged. Simulation skips real-maintenance confirmation and uses existing simulated execution/history.
 
 Custom profiles are local version-1 JSON under `%APPDATA%\MaintenanceGoblin\config\profiles.json`. Only known, unique task names are accepted and reordered to the established task order. Names are 1–48 characters, profile count is capped at 20 and input reads at 64 KiB. Saving a selection requires at least one maintenance task; Quick Check already exists as a built-in. Same-name replacement requires confirmation. Same-directory temporary writes flush/fsync then replace atomically; failed writes retain the previous file. Corrupt, future, oversized or permission-denied files are left unchanged and surfaced in the plan; built-ins remain available and saving cannot overwrite unreadable data. Simulation can read profiles but blocks saves. No commands, arguments, executable paths or automatic execution settings are stored.
 

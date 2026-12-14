@@ -2,7 +2,19 @@
 
 Updated 2026-12-03. **v0.3.0; feature freeze maintained.** Baseline M05A evidence is retained below; M05A.1 adds release-blocker fixes on source 94979c8. No framework migration, distribution-format change, real maintenance, restart, credential change, signing or publication was performed.
 
+## Release preparation — 2026-12-14
+
+The owner approved proceeding toward release after local testing. The exact tested v0.3.0 executable and checksum below are being prepared as a GitHub draft, with updated notes/source documentation. Repository signing secret/variable names were checked: none are configured. The production signing workflow remains fail-closed. Publishing this unsigned candidate requires an explicit owner exception to that signing requirement; no signing or public release is claimed. Previously unverified accessibility, DPI and clean-machine coverage is not relabelled as passed. Website version/download changes remain pending publication.
+
+## UAC handoff follow-up — 2026-12-14
+
+Owner observation confirmed that the elevated dashboard reopened but required a second Run click. The reviewed, allowlisted selection now continues once after UAC approval, with no second Run/plan confirmation. Cancellation starts nothing. Startup, simulation and selection arguments alone never trigger continuation; missing elevation or a changed selection fails closed. The one-file handoff also requests independent extraction using [PyInstaller's restart protocol](https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html#using-sys-executable-to-spawn-subprocesses-that-outlive-the-application-process-implementing-application-restart).
+
+Current unsigned v0.3.0 candidate: `dist/uac-fix/MaintenanceGoblin.exe`, **22,270,190 bytes**, SHA-256 `76d1a5dfb7418827e6e79088ab464743e719d7156017bb4c976d78427e59f975`; matching checksum alongside. **42 focused startup, trust, profiles and security/acceptance tests passed**, reusing the preceding 134-test baseline. All maintenance calls in the continuation test were mocked. The frozen executable completed six simulated tasks/export with isolated APPDATA and only simulation history. Defender custom scan without remediation returned exit 0, no threats; the initial forward-slash path invocation failed, and the resolved native Windows path succeeded. No real maintenance, signing or publication was performed. Live UAC continuation awaits an explicitly authorized owner maintenance run; other acceptance/signing requirements remain open.
+
 ## Local redesign test build — 2026-12-14
+
+Owner-assisted accessibility/UAC session started against the checksum-matching wordmark/icon artifact below. The packaged app was opened with --test; fresh UIA inspection confirmed “Simulation only. No changes.” and “Standard user”. Names including “Maintenance profile” and “Select SFC Scan” are now exposed, but actionable controls still report as panes rather than semantic controls. Narrator announcements, checkbox-state feedback and live UAC checks await owner observations; no task was started and no accessibility/UAC pass is claimed.
 
 Rebuilt `dist/MaintenanceGoblin.exe` from the current redesign checkout using Python 3.13.1 and PyInstaller 6.22.3. This unsigned v0.3.0 test artifact is 22,263,366 bytes, SHA256 `6456f7b4c6a163d61b931b1b9d427dea622fe4e8e07f560825e753aec33a1801`; its checksum file is alongside the executable. Older artifact hashes and scans below apply only to their original binaries.
 
@@ -56,11 +68,11 @@ The UIA inspection service failed with “unknown or expired node_repl continuat
 
 **On this Windows host; another OS is not inherently required:**
 
-1. Run dist\MaintenanceGoblin.exe --test. With Narrator and preferably NVDA, visit all six views using Alt+1–6 and Ctrl+Tab. Use Tab/Shift+Tab, arrows, Space and Enter. Check names such as “Select SFC Scan”, “Search maintenance history” and “Maintenance profile”, plus announced roles, checked/selected values, results and errors. Copy a report with Ctrl+A/Ctrl+C and leave it with Tab. Export text/CSV, cancel then confirm deletion of test records only. Record missing announcements; keep accessibility blocked if roles/states are unusable.
-2. Close simulation. As a split-token administrator, launch normally, select Windows Repair, Run and accept the plan, then **cancel UAC**: selections must survive and no task/session may start. Repeat and manually approve UAC: selected tasks must appear in the elevated dashboard without running. **Do not press Run again.** Never automate the secure desktop.
+1. Run `.\dist\uac-fix\MaintenanceGoblin.exe --test` in PowerShell. With Narrator and preferably NVDA, visit all six views using Alt+1–6 and Ctrl+Tab. Use Tab/Shift+Tab, arrows, Space and Enter. Check names such as “Select SFC Scan”, “Search maintenance history” and “Maintenance profile”, plus announced roles, checked/selected values, results and errors. Copy a report with Ctrl+A/Ctrl+C and leave it with Tab. Export text/CSV, cancel then confirm deletion of test records only. Record missing announcements; keep accessibility blocked if roles/states are unusable.
+2. Close simulation. As a split-token administrator, launch the current candidate normally, select Windows Repair, Run and accept the plan, then **cancel UAC**: selections must survive and no task/session may start. **Approving UAC now starts the confirmed real plan automatically after reopening; do not approve solely to inspect the dashboard.** Verify that continuation only when a real maintenance run is explicitly authorized: one Run click, one plan confirmation, UAC approval, then the exact selected tasks execute once. Never automate the secure desktop.
 3. Create a simulation session unelevated; note its UUID and close. Run:
 
-       Start-Process .\dist\MaintenanceGoblin.exe -Verb RunAs -ArgumentList '--test'
+       Start-Process .\dist\uac-fix\MaintenanceGoblin.exe -Verb RunAs -ArgumentList '--test'
 
    Approve as the SAME account. Find that UUID, run another simulation, close, and verify it unelevated. Read any existing genuine history from both tokens; do not create a real maintenance session. Different-account UAC correctly uses a different store. Review the one-file extraction risk above before this elevated test.
 4. At 100%, 150% and 200%, test all themes at minimum 760×660 client size and maximized: visible focus, reachable Run/export/confirmation controls, readable content. A mixed-DPI move requires a second appropriately configured display or VM display setup, not necessarily another OS.

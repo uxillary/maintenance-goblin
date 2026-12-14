@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0] - 2026-12-02
+## [0.3.0] - 2026-12-14
 ### Added
 - M03A local maintenance/simulation history with versioned session checkpoints, reports, filtered CSV export, recorded-activity statistics and a last-maintenance dashboard link.
 - M04A Diagnostics view (Alt+5) with manually refreshed, read-only System, Hardware, Storage and Windows findings, collection timestamps and local text-report export.
@@ -18,6 +18,9 @@
 - Profiles and task controls share the existing plan scroller to keep Run reachable at compact sizes. Version remains 0.3.0 for M05 acceptance.
 
 ### Fixed
+- Continue the exact reviewed maintenance plan after UAC approval without a second Run click; cancellation preserves the selection and starts nothing. Give packaged replacement processes independent temporary files.
+- Hide background command consoles while retaining captured output, and keep the dashboard hidden until its initial layout is ready.
+- Replace broken session outlines and terminal-style progress previews with a single rounded session border and graphical activity feedback. Improve task checkbox alignment, focus/selection visibility and icons across themes; retain raw command output in Full logs and reports.
 - Compact Overview keeps the first task selector visible at 760×660 in all three themes by tightening spacing and hiding the empty activity console and inactive Stop control before a run. Activity output remains available after completion.
 - Release polish: choose the Logs report destination with a native save dialog; preserve existing log and diagnostic reports if an export fails. Keep keyboard focus in the visible view after navigation, focus linked History/Toolbox rows, and retain the selected history row for keyboard navigation after refresh. Correct the source Python requirement and documentation link.
 - M05A.1: improve read-only report keyboard traversal/copying, profile focus order and focus transfer between views; publish best-effort Windows control names without claiming screen-reader compatibility. Update/pin the vulnerable local pip build tool and audit runtime plus build dependencies in CI. Version remains 0.3.0; distribution/signing format and release gates are unchanged.

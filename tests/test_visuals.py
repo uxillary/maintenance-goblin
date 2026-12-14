@@ -37,7 +37,7 @@ class VisualTests(TkTestCase):
             app.ttkb.Style.instance = None
 
     def test_compact_layout_themes_selection_and_simulated_run(self):
-        root = app.ttkb.Window(themename='superhero')
+        root = app.GoblinWindow(themename='superhero')
         errors = []
         root.report_callback_exception = lambda *args: errors.append(args)
         try:
@@ -46,6 +46,9 @@ class VisualTests(TkTestCase):
                  patch.object(app, 'stream_command') as process:
                 app.create_gui(root)
                 ui = root.maintenance_ui
+                root.update_idletasks()
+                self.assertEqual(root.state(),'withdrawn')
+                root.deiconify()
                 root.update()
                 self.assertLess(ui['task_canvas'].yview()[0], .02)
                 for theme in app.THEME_CYCLE:
@@ -67,7 +70,15 @@ class VisualTests(TkTestCase):
                 self.assertIn('0 tasks selected', ui['summary_var'].get())
                 ui['select_tasks'](True)
                 self.assertTrue(all(v.get() for v in ui['task_vars'].values()))
+                selector=ui['selection_controls'][0]
+                self.assertEqual(selector.cget('style'),'Task.TCheckbutton')
+                selector.invoke()
+                self.assertFalse(ui['task_vars'][app.TASKS[0].label].get())
+                selector.invoke()
+                self.assertTrue(ui['task_vars'][app.TASKS[0].label].get())
                 app.run_selected_tasks(ui)
+                self.assertTrue(ui['session_panel'].active)
+                self.assertEqual(ui['action_frame'].cget('style'),'Surface.TFrame')
                 root.update()
                 self.assertLessEqual(ui['run_button'].winfo_rooty()+ui['run_button'].winfo_height(), root.winfo_rooty()+root.winfo_height())
                 deadline = time.monotonic()+5
@@ -75,10 +86,12 @@ class VisualTests(TkTestCase):
                     root.update()
                     time.sleep(.01)
                 self.assertFalse(ui['session_active'])
+                self.assertFalse(ui['session_panel'].active)
                 root.update()
                 self.assertTrue(ui['console_frame'].winfo_ismapped())
                 self.assertFalse(ui['stop_button'].winfo_ismapped())
                 self.assertIn('6 successful', ui['summary_var'].get())
+                self.assertIn('Run selected tasks',ui['run_button'].cget('text'))
                 record.assert_not_called()
                 process.assert_not_called()
                 self.assertFalse(errors)

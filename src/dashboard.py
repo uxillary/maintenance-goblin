@@ -7,7 +7,7 @@ from ttkbootstrap.widgets import ScrolledText, ToolTip
 import live_feedback
 import ui_accessibility as a11y
 import ui_visuals
-from dashboard_widgets import AppShell, Panel, BrandArt, UsageMeter, UsageRing, tokens
+from dashboard_widgets import AppShell, Panel, BrandArt, UsageMeter, ActivityMeter, UsageRing, tokens
 
 
 DESCRIPTIONS = {
@@ -148,23 +148,29 @@ def build_dashboard(root, app):
         if 'profile_controls' in ui:
             ui['profile_controls'].selection_changed()
     ui['update_selection_summary'] = selection_summary
-    task_cards, task_texts = [],[]
+    task_cards, task_texts, task_headers = [],[],[]
     for index,task in enumerate(app.TASKS):
         card = panel(task_list,padding=12)
         card.grid(row=2+index//2,column=index%2,sticky='nsew',padx=(0,6) if index%2==0 else (6,0),pady=(0,12))
         task_cards.append(card)
         body = card.body
         body.columnconfigure(1,weight=1)
+        body.columnconfigure(2,minsize=24)
+        body.rowconfigure(0,minsize=26)
         var = tk.BooleanVar(value=not app.INITIAL_SELECTION or task.label in app.INITIAL_SELECTION)
         status = tk.StringVar(value=app.TASK_READY_GUIDANCE[task.label])
         ui['task_vars'][task.label],ui['task_status_vars'][task.label] = var,status
         icon = ttk.Label(body,style='Surface.TLabel')
         icon.grid(row=0,column=0,sticky='w',padx=(0,10))
         icon_labels.append((icon,ui_visuals.TASK_ICONS[task.label]))
-        title = ttk.Label(body,text=task.label,style='Surface.TLabel',font=('Segoe UI',10,'bold'))
+        title = ttk.Label(body,text=task.label,style='Surface.TLabel',font=('Segoe UI',10,'bold'),
+                          anchor='w',justify='left',wraplength=170)
         title.grid(row=0,column=1,sticky='w')
-        selector = ttk.Checkbutton(body,variable=var,command=selection_summary,bootstyle='success',takefocus=True)
-        selector.grid(row=0,column=2,sticky='e',padx=(8,0))
+        selector = ttk.Checkbutton(body,variable=var,command=selection_summary,bootstyle='success',takefocus=True,
+                                   padding=0,width=0)
+        selector.grid(row=0,column=2,sticky='e',padx=(12,0))
+        selector.configure(style='Task.TCheckbutton')
+        task_headers.append((card,title,selector))
         a11y.publish_name(selector,'Select '+task.label)
         ui['selection_controls'].append(selector)
         description = ttk.Label(body,text=DESCRIPTIONS[task.label],style='SurfaceMuted.TLabel',wraplength=260)
@@ -205,6 +211,7 @@ def build_dashboard(root, app):
 
     # Session panel stays alongside the plan on wide windows, below it on compact ones.
     session = panel(overview,padding=20)
+    ui['session_panel'] = session
     session.grid(row=2,column=1,sticky='nsew')
     action = session.body
     action.columnconfigure(0,weight=1)
@@ -227,14 +234,13 @@ def build_dashboard(root, app):
     timing_label = ttk.Label(activity_section,textvariable=ui['current_elapsed_var'],style='SurfaceMuted.TLabel',wraplength=245)
     timing_label.grid(row=0,column=0,sticky='w')
     ttk.Label(activity_section,textvariable=ui['session_elapsed_var'],style='SurfaceMuted.TLabel').grid(row=1,column=0,sticky='w',pady=(2,6))
-    ui['activity'] = ttk.Progressbar(activity_section,mode='indeterminate',bootstyle='success')
-    ui['activity'].grid(row=2,column=0,sticky='ew')
     activity_section.grid_remove()
     progress_label = ttk.Label(action,text='Tasks finished',style='SurfaceMuted.TLabel')
     progress_label.grid(row=5,column=0,sticky='w',pady=(18,6))
     ui['progress'] = UsageMeter(action,maximum=6)
     ui['progress'].grid(row=6,column=0,sticky='ew')
-    notice = ttk.Label(action,text='Simulation only. No changes.' if app.TEST_MODE else 'You’ll review and confirm before maintenance starts.',style='SurfaceMuted.TLabel',wraplength=245)
+    ui['session_notice_var'] = tk.StringVar()
+    notice = ttk.Label(action,textvariable=ui['session_notice_var'],style='SurfaceMuted.TLabel',wraplength=245)
     notice.grid(row=7,column=0,sticky='ew',pady=(14,12))
     ui['run_button'] = run_button = ttk.Button(action,text='Run selected tasks  →',command=lambda:app.run_selected_tasks(ui),style='Primary.TButton',padding=(16,6))
     run_button.grid(row=8,column=0,sticky='ew')
@@ -253,8 +259,13 @@ def build_dashboard(root, app):
     console.body.columnconfigure(0,weight=1)
     ttk.Label(console.body,text='LIVE ACTIVITY · SIMULATED' if app.TEST_MODE else 'LIVE ACTIVITY',style='SurfaceEyebrow.TLabel').grid(row=0,column=0,sticky='w')
     ttk.Button(console.body,text='Full logs  ↗',command=lambda:shell.navigate(1),bootstyle='secondary-link',padding=0).grid(row=0,column=1,sticky='e')
+    ui['task_progress_var'] = tk.StringVar()
+    ttk.Label(console.body,textvariable=ui['status_var'],style='SurfaceHeading.TLabel',wraplength=470).grid(row=1,column=0,sticky='w',pady=(8,8))
+    ttk.Label(console.body,textvariable=ui['task_progress_var'],style='SurfaceHeading.TLabel').grid(row=1,column=1,sticky='e')
+    ui['activity'] = ActivityMeter(console.body)
+    ui['activity'].grid(row=2,column=0,columnspan=2,sticky='ew',pady=(0,6))
     preview = tk.Text(console.body,height=2,font=('Cascadia Mono',9),wrap='word',borderwidth=0,padx=0,pady=4,state='disabled')
-    preview.grid(row=1,column=0,columnspan=2,sticky='ew')
+    preview.grid(row=3,column=0,columnspan=2,sticky='ew')
     a11y.readonly_text(preview,'Recent maintenance activity')
     ui['preview'] = preview
 
@@ -401,9 +412,10 @@ def build_dashboard(root, app):
         for key in ('cpu','ram','storage'):
             ui[key+'_meter'].redraw()
         ui['progress'].redraw()
+        ui['activity'].redraw()
         canvas.configure(background=c['bg'])
         for label,name in icon_labels:
-            ui['images'][name] = ui_visuals.icon(name,c['accent'],size=22,master=root)
+            ui['images'][name] = ui_visuals.icon(name,c['accent'],size=26,master=root)
             label.configure(image=ui['images'][name])
         # Keep a local icon for each destination as well as the task symbols.
         for name in AppShell.ICONS:
@@ -479,6 +491,8 @@ def build_dashboard(root, app):
             width = max(120,card.winfo_width()-28)
             description.configure(wraplength=width)
             state_label.configure(wraplength=width)
+        for card,title,selector in task_headers:
+            title.configure(wraplength=max(90,card.winfo_width()-24-32-selector.winfo_reqwidth()-12))
         # A sidebar must not request a new width from its previous allocation:
         # wrapping to that allocation makes grid alternate between two widths.
         allocated = max(180,action.winfo_width()-run_button.winfo_reqwidth()-30) if compact else 245

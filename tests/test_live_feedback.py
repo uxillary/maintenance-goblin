@@ -1,5 +1,6 @@
 """History, findings, safe stopping and lifecycle regressions."""
 import math
+import io
 import sys
 import threading
 import time
@@ -35,6 +36,38 @@ class FeedbackTests(TkTestCase):
         self.assertEqual([value for _, value in list(history.samples)[-3:]], [None]*3)
         history.add(1000, 42)
         self.assertEqual(list(history.samples), [(1000,42)])
+
+    def test_terminal_progress_uses_gui_without_losing_full_logs(self):
+        root=app.GoblinWindow(themename='superhero',iconphoto=app.ICON_PATH)
+        try:
+            with patch.object(app,'TEST_MODE',True), patch.object(app.updater,'check_async'):
+                app.create_gui(root)
+                root.deiconify()
+                root.update()
+                ui=root.maintenance_ui
+                task=app.TASKS[0]
+                process=SimpleNamespace(stdout=io.BytesIO(b'[================69.7%==========]\r\n'),
+                                        stderr=io.BytesIO(b''),wait=lambda:0)
+                with patch.object(app.subprocess,'Popen',return_value=process):
+                    app.stream_command(task,ui['log'],ui)
+                deadline=time.monotonic()+2
+                while ui['task_progress_var'].get()!='69.7%' and time.monotonic()<deadline:
+                    root.update()
+                    time.sleep(.01)
+                self.assertEqual(ui['task_progress_var'].get(),'69.7%')
+                self.assertEqual(ui['activity'].cget('mode'),'determinate')
+                self.assertEqual(ui['activity'].value,69.7)
+                self.assertIn('================69.7%',ui['log_text'].get('1.0','end'))
+                self.assertNotIn('=======',ui['preview'].get('1.0','end'))
+                # An unknown-duration task uses activity, never a fabricated percent.
+                ui['activity'].configure(mode='indeterminate',value=0)
+                ui['activity'].start()
+                self.assertIsNotNone(ui['activity']._job)
+                ui['activity'].stop()
+                self.assertIsNone(ui['activity']._job)
+        finally:
+            root.destroy()
+            app.ttkb.Style.instance=None
 
     def test_unavailable_metrics_do_not_hide_other_sources(self):
         with patch.object(app.psutil, 'cpu_percent', side_effect=OSError('missing')), \

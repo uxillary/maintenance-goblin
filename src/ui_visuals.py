@@ -37,19 +37,54 @@ def soft_button_styles(style, colors):
         element='Goblin.'+name+'.surface'
         if element not in style.element_names():
             images=[]
-            for state in ('normal','active','focus'):
+            for state in ('normal','active','focus','disabled'):
                 canvas=Image.new('RGB',(144,144),outer)
                 draw=ImageDraw.Draw(canvas)
                 color = colors['selected'] if state=='active' and name in ('Nav','Quiet') else fill
+                if state=='disabled' and name=='Primary':
+                    color=colors['selected']
                 edge = colors['accent'] if state=='focus' else colors['border'] if name=='Quiet' else color
                 draw.rounded_rectangle((1,1,142,142),radius=33,fill=color,outline=edge,width=3)
                 images.append(ImageTk.PhotoImage(canvas.resize((48,48),Image.Resampling.LANCZOS),master=style.master))
             style._goblin_button_images[(theme,name)]=images
-            style.element_create(element,'image',images[0],('focus',images[2]),('active',images[1]),border=12,sticky='nsew')
+            style.element_create(element,'image',images[0],('disabled',images[3]),('focus',images[2]),('active',images[1]),border=12,sticky='nsew')
         style.layout(name+'.TButton',[(element,dict(sticky='nsew',children=[('Button.padding',dict(sticky='nsew',children=[('Button.label',dict(sticky='nsew'))]))]))])
         style.configure(name+'.TButton',foreground=foreground,background=fill,
                         font=('Segoe UI Semibold',10),anchor='w' if name.startswith('Nav') else 'center')
         style.map(name+'.TButton',foreground=[('disabled',colors['muted']),('!disabled',foreground)])
+    task_check_style(style,colors)
+
+
+def task_check_style(style, colors):
+    """A clear, rounded indicator on a real keyboard-operable ttk checkbutton."""
+    theme=style.theme_use()
+    element=f'Goblin.{theme}.TaskCheck'
+    if not hasattr(style,'_goblin_checks'):
+        style._goblin_checks={}
+    if element not in style.element_names():
+        images={}
+        for selected in (False,True):
+            for state in ('normal','disabled','focus'):
+                surface=Image.new('RGB',(96,96),colors['surface'])
+                draw=ImageDraw.Draw(surface)
+                fill=colors['selected'] if state=='disabled' else colors['accent'] if selected else colors['surface']
+                edge=colors['accent'] if state=='focus' or selected and state!='disabled' else colors['muted']
+                draw.rounded_rectangle((10,10,86,86),radius=20,fill=fill,outline=edge,width=5)
+                if state=='focus':
+                    draw.rounded_rectangle((1,1,95,95),radius=24,outline=colors['accent'],width=3)
+                if selected:
+                    ink=colors['muted'] if state=='disabled' else '#ffffff' if theme=='flatly' else '#182719'
+                    draw.line([(28,48),(42,62),(69,34)],fill=ink,width=10,joint='curve')
+                images[(selected,state)]=ImageTk.PhotoImage(surface.resize((24,24),Image.Resampling.LANCZOS),master=style.master)
+        style._goblin_checks[theme]=images
+        style.element_create(element,'image',images[(False,'normal')],
+                             ('selected','disabled',images[(True,'disabled')]),
+                             ('disabled',images[(False,'disabled')]),
+                             ('selected','focus',images[(True,'focus')]),
+                             ('focus',images[(False,'focus')]),
+                             ('selected',images[(True,'normal')]))
+    style.layout('Task.TCheckbutton',[(element,{'sticky':''})])
+    style.configure('Task.TCheckbutton',background=colors['surface'],padding=0)
 
 
 def install_palettes():
@@ -67,7 +102,7 @@ def icon(name, color, size=24, master=None):
     image = Image.new("RGBA", (96, 96))
     draw = ImageDraw.Draw(image)
     def line(points):
-        draw.line([(x*4, y*4) for x, y in points], fill=color, width=6, joint="curve")
+        draw.line([(x*4, y*4) for x, y in points], fill=color, width=7, joint="curve")
     def box(bounds):
         draw.rounded_rectangle(tuple(v*4 for v in bounds), radius=5, outline=color, width=6)
     if name == "shield":
@@ -76,16 +111,18 @@ def icon(name, color, size=24, master=None):
     elif name == "repair":
         box((3,5,21,20)); line([(8,5),(8,2),(16,2),(16,5)])
         line([(8,12),(16,12)]); line([(12,8),(12,16)])
-    elif name in ("disk", "optimize"):
+    elif name == "disk":
         box((2,4,22,20)); line([(2,15),(22,15)]); line([(17,18),(19,18)])
-        if name == "optimize":
-            line([(7,8),(11,8),(9,11),(14,11),(12,14)])
+    elif name == "optimize":
+        box((2,3,22,21))
+        line([(6,8),(17,8),(14,5)]); line([(17,8),(14,11)])
+        line([(18,16),(7,16),(10,13)]); line([(7,16),(10,19)])
     elif name == "broom":
         line([(19,2),(10,12)]); line([(7,10),(14,17),(9,22),(2,15),(7,10)])
         line([(5,15),(10,20)])
     elif name == "cleanup":
-        box((4,6,20,22)); line([(2,6),(22,6)]); line([(8,6),(8,2),(16,2),(16,6)])
-        line([(9,10),(9,18)]); line([(15,10),(15,18)])
+        box((2,8,19,22)); line([(2,16),(19,16)]); line([(13,19),(16,19)])
+        line([(19,1),(20,4),(23,5),(20,6),(19,9),(18,6),(15,5),(18,4),(19,1)])
     elif name == "overview":
         for bounds in ((3,3,10,10),(14,3,21,10),(3,14,10,21),(14,14,21,21)):
             box(bounds)

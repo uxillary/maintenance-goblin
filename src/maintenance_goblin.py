@@ -101,6 +101,12 @@ THEME_NAMES = {
 class GoblinWindow(ttkb.Window):
     """Keep toolkit defaults from replacing our Windows taskbar identity."""
 
+    def _loadtk(self) -> None:
+        super()._loadtk()
+        # Theme/image initialization may service events before composition.
+        # Withdraw at Tk creation so a blank default-sized window never flashes.
+        self.withdraw()
+
     @staticmethod
     def _set_app_user_model_id() -> None:
         # Window invokes this hook before creating the native Tk window.
@@ -162,17 +168,33 @@ ADMIN_TASKS = {"SFC Scan", "DISM Health Restore", "Check Disk", "Drive Optimizat
 def request_elevation(arguments: list[str]) -> bool:
     """Relaunch this application only; ShellExecute <=32 includes UAC cancellation."""
     args = list(arguments)
-    if not getattr(sys, "frozen", False):
+    frozen = getattr(sys, "frozen", False)
+    if not frozen:
         args.insert(0, os.path.abspath(__file__))
+    reset_key = "PYINSTALLER_RESET_ENVIRONMENT"
+    previous_reset = os.environ.get(reset_key)
     try:
+        if frozen:
+            # This replacement outlives the original one-file process. Give it
+            # its own extraction directory before the original cleans up its
+            # temporary files (PyInstaller 6.9+ restart protocol).
+            os.environ[reset_key] = "1"
         execute = ctypes.windll.shell32.ShellExecuteW
         execute.restype = ctypes.c_void_p
+        execute.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p,
+                            ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_int]
         result = execute(
             None, "runas", sys.executable, subprocess.list2cmdline(args), None, 1
         )
         return bool(result and result > 32)
     except OSError:
         return False
+    finally:
+        if frozen:
+            if previous_reset is None:
+                os.environ.pop(reset_key, None)
+            else:
+                os.environ[reset_key] = previous_reset
 
 
 def needs_elevation(tasks) -> bool:
@@ -457,7 +479,8 @@ def command_args(task: Task) -> list[str]:
 def stream_command(task: Task, log_widget, ui) -> tuple[int, str, str]:
     """Drain both pipes concurrently; preserve decoded output and the exit code."""
     process = subprocess.Popen(command_args(task), shell=False,
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     chunks = queue.Queue()
     def read_pipe(pipe, name):
         try:
@@ -507,6 +530,8 @@ def stream_command(task: Task, log_widget, ui) -> tuple[int, str, str]:
                 def update(percent=percent):
                     ui["activity"].stop()
                     ui["activity"].configure(mode="determinate", maximum=100, value=percent)
+                    if 'task_progress_var' in ui:
+                        ui['task_progress_var'].set(f'{percent:g}%')
                     ui["task_status_vars"][task.label].set(f"Running · {percent:g}%")
                 post_ui(ui, update)
     return process.wait(), "".join(captured["stdout"]), "".join(captured["stderr"])
@@ -656,9 +681,10 @@ class UIThreadLogger:
     def insert(self, index, message):
         def append():
             self._text.insert(index, message)
-            if self.preview is not None:
+            readable = live_feedback.preview_text(message)
+            if self.preview is not None and readable.strip():
                 self.preview.configure(state="normal")
-                self.preview.insert("end", message[-2000:])
+                self.preview.insert("end", readable[-2000:])
                 lines = int(self.preview.index("end-1c").split(".")[0])
                 if lines > 3:
                     self.preview.delete("1.0", f"{lines-2}.0")
@@ -708,7 +734,24 @@ def start_activity(ui):
 def set_session_phase(ui, phase):
     ui["phase"] = phase
     if "action_frame" in ui:
-        ui["action_frame"].configure(style="Active.TFrame" if phase == "working" else "Surface.TFrame")
+        panel = ui.get('session_panel')
+        ui["action_frame"].configure(style="Surface.TFrame")
+        if panel:
+            panel.set_active(phase == 'working')
+        if 'task_progress_var' in ui:
+            ui['task_progress_var'].set('Working…' if phase == 'working' else
+                                      {'finished':'Finished','attention':'Needs review','stopped':'Stopped'}.get(phase,''))
+            if phase != 'working':
+                ui['activity'].configure(mode='determinate',value=0)
+        if 'session_notice_var' in ui:
+            ui['session_notice_var'].set(('Simulation is running. No Windows maintenance is performed.' if TEST_MODE
+                                         else 'Maintenance is running in the background. Progress is shown in Live activity.') if phase == 'working'
+                                         else 'Simulation only. No changes.' if TEST_MODE
+                                         else 'Review the selected plan before running maintenance.')
+        if 'run_button' in ui:
+            quick = ui.get('profile_controls') and ui['profile_controls'].quick
+            ui['run_button'].configure(text='Maintenance running…' if phase == 'working' else
+                                       'Collect Quick Check →' if quick else 'Run selected tasks  →')
         ui["stop_button"].configure(state="normal" if phase == "working" else "disabled")
         if phase == "working":
             ui["stop_button"].grid()
@@ -761,7 +804,6 @@ def configure_readability_styles(style: ttkb.Style) -> None:
     style.configure("Vertical.TScrollbar", arrowsize=10, width=10)
     style.configure("TNotebook.Tab", padding=(12, 10), font=("Segoe UI", 10, "bold"))
     style.configure("Surface.TFrame", background=surface)
-    style.configure("Active.TFrame", background=surface, borderwidth=2, relief="solid", bordercolor=accent)
     style.configure("Surface.TLabel", background=surface, foreground=fg)
     style.configure("Metric.TLabel", background=surface, foreground=fg, font=("Segoe UI", 22, "bold"))
     style.configure("Caption.TLabel", foreground=muted, font=("Segoe UI", 9))
@@ -976,7 +1018,7 @@ def show_splash() -> None:
             pass
 
 
-def run_selected_tasks(ui: Dict[str, object]) -> None:
+def run_selected_tasks(ui: Dict[str, object], *, approved_plan=None) -> None:
     """Run selected dashboard tasks sequentially in a worker thread."""
 
     if ui.get("session_active"):
@@ -992,14 +1034,20 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
         ui["status_var"].set("Select at least one maintenance task.")
         return
 
-    if not TEST_MODE and "confirm_plan" in ui and not ui["confirm_plan"](selected):
+    if approved_plan is not None and (
+        TEST_MODE or not is_admin() or tuple(t.label for t in selected) != tuple(approved_plan)
+    ):
+        ui["status_var"].set("The approved plan could not be resumed. No tasks started; review your selection and press Run.")
+        return
+
+    if approved_plan is None and not TEST_MODE and "confirm_plan" in ui and not ui["confirm_plan"](selected):
         ui["status_var"].set("Maintenance cancelled. No tasks started; selection preserved.")
         return
 
     if needs_elevation(selected):
-        ui["status_var"].set("Administrator access required. Approve UAC, then press Run in the elevated dashboard.")
-        arguments = ["--selected-task", selected[0].label]
-        for task in selected[1:]:
+        ui["status_var"].set("Administrator access required. Your confirmed plan will continue after approval.")
+        arguments = ["--continue-approved-plan"]
+        for task in selected:
             arguments.extend(["--selected-task", task.label])
         if request_elevation(arguments):
             ui["root"].destroy()
@@ -1082,6 +1130,7 @@ def run_selected_tasks(ui: Dict[str, object]) -> None:
                     ui["task_status_vars"][task.label].set("Running · 0s"),
                     ui["activity"].stop(),
                     ui["activity"].configure(mode="indeterminate", value=0),
+                    ui['task_progress_var'].set('Working…') if 'task_progress_var' in ui else None,
                     start_activity(ui),
                     ui["status_var"].set(f"Running {task.label}…"),
                 ),
@@ -1229,6 +1278,7 @@ def main() -> None:
     )
     parser.add_argument("--startup", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--selected-task", action="append", choices=[t.label for t in TASKS], default=[], help=argparse.SUPPRESS)
+    parser.add_argument("--continue-approved-plan", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.startup:
         args.silent = args.cli = False
@@ -1285,13 +1335,21 @@ def main() -> None:
         messagebox.showerror(APP_NAME,str(exc))
         return
     try:
-        # Simulation skips the decorative startup delay.
-        if not TEST_MODE:
-            show_splash()
         root = GoblinWindow(title=APP_NAME, iconphoto=ICON_PATH,
                             themename=SETTINGS.get("theme") if SETTINGS.get("theme") in THEME_CYCLE else THEME_CYCLE[0])
         set_window_icon(root)
         create_gui(root)
+        root.update_idletasks()
+        root.deiconify()
+        if args.continue_approved_plan and not args.startup:
+            ui = root.maintenance_ui
+            if args.selected_task and not TEST_MODE and is_admin():
+                # Resume only the exact, allowlisted selection already reviewed
+                # before UAC. Ordinary launches/selection arguments start nothing.
+                approved = tuple(args.selected_task)
+                root.after(0, lambda: run_selected_tasks(ui, approved_plan=approved))
+            else:
+                ui["status_var"].set("The approved plan could not be resumed. No tasks started; review your selection and press Run.")
         while True:
             try:
                 root.mainloop()

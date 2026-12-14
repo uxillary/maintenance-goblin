@@ -22,7 +22,7 @@ The Overview is a visual dashboard with live CPU/memory charts, a measured stora
 - Slate, Charcoal and Daylight themes with a saved explicit selector, optional launch at sign-in, and local achievements
 - Safe simulation mode for development and demonstrations
 
-The dashboard opens without administrator access. SFC, DISM, CHKDSK, and drive optimization request elevation when selected maintenance starts. The elevated dashboard preserves the selection; press Run again to proceed. Cancelling UAC starts no tasks. Maintenance Goblin does not include a registry cleaner, telemetry by default, advertising, or bundled software.
+The dashboard opens without administrator access. SFC, DISM, CHKDSK, and drive optimization request elevation when selected maintenance starts. After you confirm the plan and approve UAC, the dashboard reopens with administrator access and starts that exact plan automatically; no second Run click is needed. Cancelling either prompt starts no tasks. Maintenance Goblin does not include a registry cleaner, telemetry by default, advertising, or bundled software.
 
 ## Download
 
@@ -133,7 +133,7 @@ Queries use built-in Windows PowerShell/CIM, read-only registry access and the W
 
 ## Maintenance profiles
 
-Profiles set a plan; choosing one never runs anything. The existing default remains all six tasks (Full Maintenance). Profile details explains the purpose, operations in execution order, elevation and approximate duration. The actual checkbox selection is reviewed again before real GUI maintenance starts. UAC cancellation preserves the selection; an elevated handoff still requires Run again. CLI/silent behavior is unchanged.
+Profiles set a plan; choosing one never runs anything. The existing default remains all six tasks (Full Maintenance). Profile details explains the purpose, operations in execution order, elevation and approximate duration. The actual checkbox selection is reviewed again before real GUI maintenance starts. UAC cancellation preserves the selection; approving the elevated handoff continues that reviewed plan automatically. CLI/silent behavior is unchanged.
 
 | Profile | Selected operations | Access and approximate duration |
 | --- | --- | --- |

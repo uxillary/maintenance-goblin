@@ -1,7 +1,14 @@
 """Bounded, real-time metric history and inexpensive Tk sparkline rendering."""
 from collections import deque
 import math
+import re
 import tkinter as tk
+
+
+def preview_text(message):
+    """Keep useful log lines in Overview; terminal progress stays in Full logs."""
+    return '\n'.join(line for line in message.splitlines()
+                     if not ('=' in line and re.fullmatch(r'\s*\[[=\s\d.,%>\-]*\]\s*', line))) + '\n'
 
 
 class MetricHistory:
