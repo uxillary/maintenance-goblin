@@ -14,7 +14,7 @@ References: [Google's SEO Starter Guide](https://developers.google.com/search/do
 
 ## Search-led guide expansion — 14 December 2026
 
-Status: implemented and verified locally on `codex/dashboard-redesign`. This batch has not been committed, pushed or deployed. The deployment evidence above belongs to the earlier three-page site, not these changes.
+Status: both content batches are committed in `34363cf` (`Expand Windows maintenance guide library`) and were pushed to `main` on 14 December 2026. GitHub Pages deployment and live readback succeeded; see the consolidation record below. The earlier deployment evidence above belongs to the original three-page site.
 
 ### Audience and page choices
 
@@ -49,7 +49,7 @@ Local HTML checks passed for nine pages: unique titles/descriptions, one H1, exp
 
 ### Publication and measurement
 
-1. Publish only the reviewed website files through the existing GitHub Pages process. Verify the hub, five new articles, refreshed guides, stylesheet, homepage and sitemap on the public URL before requesting indexing.
+1. Completed: the reviewed content batches were published through the existing GitHub Pages process. Fourteen HTML, CSS and sitemap resources returned HTTP 200 and matched the reviewed content after normalising line endings. See the consolidation record below.
 2. In a verified Google Search Console property, submit `https://uxillary.github.io/maintenance-goblin/sitemap.xml` and inspect the hub plus the five new article URLs. Check canonical/indexing reports. No authenticated Search Console data or submission was available here. The subpath `robots.txt` cannot set host-wide crawl policy; do not treat it as a newly effective control.
 3. Record an initial 28-day Search Console view by page and query, then compare subsequent periods. Use impressions to learn which questions are being discovered, clicks/CTR to review titles, and indexing exclusions to diagnose discovery problems. A sitemap or indexing request does not guarantee inclusion or rank.
 4. Record the executable's GitHub release asset download count at publication and after each measurement period. That is an aggregate, repeat-download-inclusive counter, not unique users, installations or attribution to a particular guide. Page-to-download attribution would require a separately configured website analytics solution; none was silently added.
@@ -63,7 +63,7 @@ Research references: [Google Search Essentials](https://developers.google.com/se
 
 ## Second content batch — 14 December 2026
 
-The owner requested more of the same useful, search-focused content. Added three distinct troubleshooting guides, taking the local library to ten articles and twelve indexable pages including the homepage and hub. This batch remains local and unpublished alongside the earlier work; it does not establish indexing or traffic gains.
+The owner requested more of the same useful, search-focused content. Added three distinct troubleshooting guides, taking the library to ten articles and twelve indexable pages including the homepage and hub. This batch is included in published commit `34363cf` alongside the earlier work. Publication does not establish indexing or traffic gains.
 
 | Search intent | New page | Specific value and product fit |
 | --- | --- | --- |
@@ -78,3 +78,22 @@ The three pages reuse the existing visual answer cards, table styles, section na
 Validation passed for twelve pages and 336 local references: titles/descriptions, canonical URLs, parsed JSON-LD, headings, image dimensions/alt attributes, linked assets, file/fragment destinations and exact sitemap coverage. Whitespace checks passed. Rendered the crash-history guide at desktop size and the memory guide at 390 pixels; the mobile page had no horizontal overflow. Confirmed all three new homepage links fit and point at the intended articles. Prior accepted layout checks were reused; no application operations or real diagnostic tests were run for this website work.
 
 References: [Microsoft perfmon command](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/perfmon), [Microsoft unexpected-restart guidance](https://support.microsoft.com/en-us/windows/experience/performance-optimization/troubleshooting-windows-unexpected-restarts-and-stop-code-errors), [Microsoft memory-test workflow](https://support.microsoft.com/en-us/windows/experience/performance-optimization/how-to-fix-error-0xa-irql-not-less-or-equal), [Microsoft Q&A on Reliability Monitor access](https://learn.microsoft.com/en-us/answers/questions/1632789/could-someone-just-confirm-that-this-is-how-to-fin), [Microsoft Q&A on memory result lookup](https://learn.microsoft.com/en-us/answers/questions/3798299/how-to-check-results-of-memory-diagnostic). Community references are explicitly labelled in the articles; they are not represented as product documentation.
+
+## Branch consolidation and publication — 14 December 2026
+
+The owner requested a branch and GitHub cleanup. A fresh fetch showed that the working tree was already clean and all website content was saved in local commit `34363cf0a4e7de2e0a0d6430e0a432cc75e2bf57`, one commit ahead of `origin/main`. That commit changes only README and website/documentation files. The default branch was confirmed as `main`, and there were no open pull requests.
+
+Fast-forwarded local `main` to the content commit and pushed it to `origin/main`. No application changes, release tags or executable assets were introduced by this publication. The existing release workflow triggers on version tags, not this branch push.
+
+Deleted the following obsolete GitHub branches after verifying each tip was an ancestor of `main`. Exact-head leases protected the remote deletions against concurrent updates. Their commits remain reachable through `main`:
+
+| Removed branch | Preserved tip |
+| --- | --- |
+| `codex/dashboard-redesign` | Remote: `8b31e71`; local content tip: `34363cf` |
+| `codex/release-polish` | `5a4c022` |
+| `codex/add-useful-free-tools-section-to-website` | `6fb3a95` |
+| `codex/fix-attributeerror-in-tkinter.ttk` | `3b593ed` |
+
+Removed the two corresponding local feature branches with Git's merged-branch check. The checkout is now on `main`, tracking `origin/main`; no other worktrees were present.
+
+Publication evidence: [GitHub Pages run 49371037506](https://github.com/uxillary/maintenance-goblin/actions/runs/49371037506) completed successfully for content commit `34363cf`. All twelve public HTML pages, `styles.css` and `sitemap.xml` returned HTTP 200 and matched the reviewed local files after LF normalisation. Local heading/metadata/schema/link/sitemap validation also passed for twelve pages and 336 references. Live verification evidence is stored locally at `build/seo-live-verification-20261214.json`. Search Console submission, indexing and organic performance remain unverified.
