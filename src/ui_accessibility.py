@@ -50,7 +50,9 @@ def readonly_text(widget, name):
     widget.bind('<Control-a>', select_all)
     widget.bind('<Tab>', lambda _event: traverse())
     widget.bind('<Shift-Tab>', lambda _event: traverse(True))
-    widget.bind('<ISO_Left_Tab>', lambda _event: traverse(True))
+    # X11 may emit this keysym for Shift+Tab. Older Windows Tk rejects it.
+    if widget.tk.call('tk', 'windowingsystem') == 'x11':
+        widget.bind('<ISO_Left_Tab>', lambda _event: traverse(True))
 
 
 def keep_notebook_focus_visible(notebook):

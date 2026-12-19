@@ -61,6 +61,8 @@ class AccessibilityTests(TkTestCase):
             text.insert('1.0','Retained output\nsecond line')
             text.configure(state='disabled')
             a11y.readonly_text(text,'Session report')
+            if root.tk.call('tk', 'windowingsystem') == 'win32':
+                self.assertFalse(any('ISO_Left_Tab' in event for event in text.bind()))
             root.update()
             root.focus_force()
             text.focus_set()

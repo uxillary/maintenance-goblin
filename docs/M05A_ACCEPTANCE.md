@@ -8,6 +8,8 @@ The owner explicitly authorized unsigned publication for this build. The signed 
 
 All 138 automated tests passed. The local dependency audit reported no known vulnerabilities, `pip check` passed, and a Defender scan of this executable reported no threats. The packaged GUI opened and closed in simulation mode. The packaged CLI completed all six simulated tasks, exported a log and wrote only simulation history to isolated application data.
 
+The [tag workflow](https://github.com/uxillary/maintenance-goblin/actions/runs/50430100920) passed its dependency audit and failed during tests. Its Python 3.11 Windows Tk rejected the X11-only `ISO_Left_Tab` binding when constructing report views. The published executable bundles the locally tested Python 3.13/Tk runtime. The follow-up source fix limits that binding to X11 and keeps Shift+Tab on Windows. Five focused tests passed after the source fix. A separate probe reproduced the original error on Windows Tk 8.6.12 and confirmed that the fixed report bindings register there. The public tag and executable still identify the original tested build.
+
 Manual Narrator, mixed-DPI, clean Windows 10/11 and live UAC acceptance remain open. The checks above did not run real maintenance.
 
 ## Earlier v0.3.0 evidence
