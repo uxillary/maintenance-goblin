@@ -8,6 +8,8 @@ Maintenance Goblin is a lightweight Windows 10/11 desktop maintenance utility wr
 - Entry point: `src/maintenance_goblin.py`
 - Release artifact: `MaintenanceGoblin.exe`
 
+The [v0.3.1 HUD release](https://github.com/uxillary/maintenance-goblin/releases/tag/v0.3.1) is the latest public build. The owner authorized unsigned publication for this version. Both public downloads match the tested files. Build and test evidence is recorded in [docs/M05A_ACCEPTANCE.md](docs/M05A_ACCEPTANCE.md).
+
 Release decision (2026-12-14): after local testing, the owner explicitly approved publishing the unsigned v0.3.0 build. [The release](https://github.com/uxillary/maintenance-goblin/releases/tag/v0.3.0) contains the exact tested `dist/uac-fix/MaintenanceGoblin.exe`, SHA-256 `76d1a5dfb7418827e6e79088ab464743e719d7156017bb4c976d78427e59f975`, and its checksum. This manual, version-specific exception leaves signing scripts and the automated production workflow fail-closed; no signing credentials are configured. Website metadata/downloads identify v0.3.0 and disclose the unsigned build. Earlier NO-GO statements below describe historical technical acceptance, superseded only as a publication decision. Unverified Windows/accessibility/DPI checks remain recorded in `docs/M05A_ACCEPTANCE.md`, without new pass claims. No real maintenance or signing was performed for publication.
 
 The visual identity is approachable and slightly playful, but system operations, warnings, and errors must remain accurate and professional.

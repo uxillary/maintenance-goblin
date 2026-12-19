@@ -1,6 +1,6 @@
 # Website search review — 2026-12-14
 
-The homepage leads with the actual product, a consistent mascot/wordmark, and a concise Windows-maintenance description. Release metadata and download links identify v0.3.0, with direct executable/checksum links and an unsigned-build notice. Screenshots retain explicit simulation labels; publishing does not imply verified screen-reader or complete Windows acceptance.
+The homepage leads with the product, mascot and a Windows-maintenance description. Visible release text, structured metadata and executable/checksum links identify v0.3.1. The page includes an unsigned-build notice and labels the screenshots as simulations.
 
 Two substantive pages address tool-selection questions: SFC versus DISM and Windows disk cleanup. They include app-specific behaviour, practical limits, links to Microsoft's underlying guidance, authorship, dates, distinct titles/descriptions, canonical URLs, Article/BreadcrumbList data and reciprocal links. Homepage guide cards and the XML sitemap expose both pages without JavaScript. No search-volume or ranking claims are inferred from this review.
 
