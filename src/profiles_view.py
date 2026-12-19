@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 import ttkbootstrap as ttk
+from ttkbootstrap.widgets import ToolTip
 
 from maintenance_profiles import BUILTINS, ProfileStore
 from ui_accessibility import publish_name
@@ -24,11 +25,13 @@ class ProfileControls:
         self.selector.grid(row=0,column=1,sticky='w')
         publish_name(self.selector, 'Maintenance profile')
         self.selector.bind('<<ComboboxSelected>>',lambda _event:self.choose())
-        self.details_button = ttk.Button(self.frame,text='Profile details',command=self.details,bootstyle='secondary-link')
+        self.details_button = ttk.Button(self.frame,text='Plan details',command=self.details,bootstyle='secondary-link')
         self.details_button.grid(row=0,column=2,padx=8)
-        self.save_button = ttk.Button(self.frame,text='Save custom…',command=self.save,bootstyle='secondary-outline')
+        self.details_tip = ToolTip(self.details_button,text='',delay=450)
+        ui['tooltips'].append(self.details_tip)
+        self.save_button = ttk.Button(self.frame,text='Save custom…',command=self.save,style='Quiet.TButton',padding=(10,0))
         self.save_button.grid(row=0,column=3)
-        self.label = ttk.Label(self.frame,textvariable=self.description,style='Caption.TLabel',wraplength=900)
+        self.label = ttk.Label(self.frame,style='Caption.TLabel',wraplength=900)
         self.label.grid(row=1,column=0,columnspan=4,sticky='w',pady=(6,0))
         self.frame.bind('<Configure>',lambda event:self.label.configure(wraplength=max(260,event.width)))
         self.reload()
@@ -83,16 +86,34 @@ class ProfileControls:
     def permissions(self):
         return 'Administrator access required on Run' if set(self.selected()) & self.admin_tasks else 'No application elevation required'
 
+    def notice(self):
+        if self.quick:
+            return 'No repairs or administrator access required.'
+        if self.simulation:
+            return 'Simulation only. No changes to your PC.'
+        if not self.selected():
+            return 'Choose a profile or select individual tasks.'
+        return ('Administrator access required' if self.admin_tasks.intersection(self.selected())
+                else 'Standard access') + '  ·  Review before running'
+
     def describe(self):
         profile = self.current()
         purpose = profile.purpose if profile else 'Choose individual operations below.'
         if self.quick:
-            summary = 'No repairs or elevation · usually under 35 seconds · press Collect Quick Check to begin.'
-            self.ui['summary_var'].set('Quick Check · read-only diagnostics only')
+            summary = 'No repairs or elevation · usually under 35 seconds'
+            self.ui['summary_var'].set('Usually under 35 seconds')
         else:
-            summary = f'{self.permissions()} · {self.duration(list(self.selected()))} · selection only; press Run to begin.'
+            summary = f'{self.permissions()} · {self.duration(list(self.selected()))}'
         self.description.set(purpose+'\n'+summary+ ('\n'+self.error if self.error else ''))
+        self.details_tip.text = self.description.get()
+        if self.error:
+            self.label.configure(text=self.error)
+            self.label.grid()
+        else:
+            self.label.grid_remove()
         self.ui['run_button'].configure(text='Collect Quick Check →' if self.quick else 'Run selected tasks  →')
+        if 'show_plan' in self.ui:
+            self.ui['show_plan']()
 
     def plan_text(self):
         if self.quick:

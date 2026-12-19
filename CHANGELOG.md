@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1] - 2026-12-19
+
+- Added live CPU, memory and storage dials, clearer history and diagnostic counts, and a visual summary of the selected maintenance tasks.
+- Made full task cards selectable. Quick Check shortcuts preserve the current plan. Editing a finished plan clears the previous run’s indicators while keeping its logs and history.
+- Kept Stop after current task in the primary action area during a run. Small windows temporarily hide the usage cards to keep task progress and controls visible.
+
 ## [0.3.0] - 2026-12-14
 Owner-approved unsigned release; outstanding Windows/accessibility acceptance is recorded in `docs/M05A_ACCEPTANCE.md`. Automated production signing remains fail-closed.
 

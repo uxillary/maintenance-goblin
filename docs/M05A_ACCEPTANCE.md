@@ -1,5 +1,17 @@
 # M05A / M05A.1 — Windows release acceptance
 
+## v0.3.1 HUD release — 2026-12-19
+
+The owner explicitly authorized unsigned publication for this build. The signed release workflow still requires a trusted timestamped signature. The Windows x64 executable is 22,277,004 bytes, with version metadata 0.3.1.
+
+    b7942f07e4866d69a3e420124bca61fe46b9abcf187b6f87caceaab660c500d3  MaintenanceGoblin.exe
+
+All 138 automated tests passed. The local dependency audit reported no known vulnerabilities, `pip check` passed, and a Defender scan of this executable reported no threats. The packaged GUI opened and closed in simulation mode. The packaged CLI completed all six simulated tasks, exported a log and wrote only simulation history to isolated application data.
+
+Manual Narrator, mixed-DPI, clean Windows 10/11 and live UAC acceptance remain open. The checks above did not run real maintenance.
+
+## Earlier v0.3.0 evidence
+
 Updated 2026-12-14. **v0.3.0; feature freeze maintained.** Earlier milestone evidence is retained below. The owner explicitly approved unsigned publication after reviewing the signing choice; this does not convert unverified acceptance checks into passes. No framework migration, distribution-format change, real maintenance, restart, credential change or signing was performed during release preparation.
 
 ## Owner-approved unsigned release — 2026-12-14

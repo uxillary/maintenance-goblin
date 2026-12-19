@@ -68,6 +68,12 @@ class VisualTests(TkTestCase):
                 ui['select_tasks'](False)
                 self.assertFalse(any(v.get() for v in ui['task_vars'].values()))
                 self.assertIn('0 tasks selected', ui['summary_var'].get())
+                self.assertTrue(ui['run_button'].instate(['disabled']))
+                card_body = ui['selection_controls'][0].master
+                card_body.event_generate('<ButtonRelease-1>',x=4,y=4)
+                self.assertTrue(ui['task_vars'][app.TASKS[0].label].get())
+                self.assertFalse(ui['run_button'].instate(['disabled']))
+                self.assertIn('1 task selected',ui['summary_var'].get())
                 ui['select_tasks'](True)
                 self.assertTrue(all(v.get() for v in ui['task_vars'].values()))
                 selector=ui['selection_controls'][0]
@@ -80,7 +86,13 @@ class VisualTests(TkTestCase):
                 self.assertTrue(ui['session_panel'].active)
                 self.assertEqual(ui['action_frame'].cget('style'),'Surface.TFrame')
                 root.update()
-                self.assertLessEqual(ui['run_button'].winfo_rooty()+ui['run_button'].winfo_height(), root.winfo_rooty()+root.winfo_height())
+                for size in ('760x660','1160x660'):
+                    root.geometry(size)
+                    root.update()
+                    stop = ui['stop_button']
+                    self.assertTrue(stop.winfo_ismapped())
+                    self.assertLessEqual(stop.winfo_rooty()+stop.winfo_height(),root.winfo_rooty()+root.winfo_height())
+                    self.assertGreater(ui['task_canvas'].winfo_height(),100)
                 deadline = time.monotonic()+5
                 while ui['session_active'] and time.monotonic()<deadline:
                     root.update()
@@ -92,6 +104,11 @@ class VisualTests(TkTestCase):
                 self.assertFalse(ui['stop_button'].winfo_ismapped())
                 self.assertIn('6 successful', ui['summary_var'].get())
                 self.assertIn('Run selected tasks',ui['run_button'].cget('text'))
+                selector.invoke()
+                root.update()
+                self.assertFalse(ui['progress'].winfo_ismapped())
+                self.assertFalse(ui['console_frame'].winfo_ismapped())
+                self.assertEqual(ui['task_status_vars'][app.TASKS[0].label].get(),app.TASK_READY_GUIDANCE[app.TASKS[0].label])
                 record.assert_not_called()
                 process.assert_not_called()
                 self.assertFalse(errors)

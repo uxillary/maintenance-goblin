@@ -20,8 +20,7 @@ class ToolboxView:
         self.frame.columnconfigure(0,weight=1)
         self.frame.rowconfigure(2,weight=3)
         self.frame.rowconfigure(3,weight=0)
-        ttk.Label(self.frame,text='NATIVE WINDOWS UTILITIES',style='Eyebrow.TLabel').grid(row=0,column=0,columnspan=2,sticky='w')
-        intro = ttk.Label(self.frame,text='Open built-in Windows utilities when you need a closer look. Select a tool for guidance.',style='Caption.TLabel')
+        intro = ttk.Label(self.frame,text='Select a utility to preview what it does.',style='Caption.TLabel')
         intro.grid(row=1,column=0,columnspan=2,sticky='w',pady=(8,18))
         self.list_panel = Panel(self.frame,padding=14)
         self.list_panel.grid(row=2,column=0,sticky='nsew',padx=(0,18))
@@ -45,7 +44,7 @@ class ToolboxView:
         self.detail_panel.grid(row=2,column=1,sticky='nsew')
         self.detail_panel.body.columnconfigure(0,weight=1)
         self.detail_panel.body.rowconfigure(2,weight=1)
-        self.detail_title = ttk.Label(self.detail_panel.body,text='Choose your tool.',style='Hero.TLabel',wraplength=400)
+        self.detail_title = ttk.Label(self.detail_panel.body,text='Select a utility',style='Hero.TLabel',wraplength=400)
         self.detail_title.grid(row=0,column=0,sticky='w')
         ttk.Label(self.detail_panel.body,text='GUIDANCE BEFORE YOU OPEN',style='SurfaceEyebrow.TLabel').grid(row=1,column=0,sticky='w',pady=(8,18))
         details = ScrolledText(self.detail_panel.body,wrap='word',font=('Segoe UI',11),height=7)
@@ -56,7 +55,7 @@ class ToolboxView:
         self.message = tk.StringVar(value='Simulation: external utilities will not open.' if simulation else 'Windows controls its own security prompts. No actions inside utilities are automated.')
         status = ttk.Label(self.frame,textvariable=self.message,style='Caption.TLabel')
         status.grid(row=4,column=0,columnspan=2,sticky='w',pady=(12,0))
-        self.open_button = ttk.Button(self.detail_panel.body,text='Open selected tool →',command=self.launch,state='disabled',bootstyle='success',padding=(18,12))
+        self.open_button = ttk.Button(self.detail_panel.body,text='Open selected tool →',command=self.launch,state='disabled',style='Primary.TButton',padding=(18,6))
         self.open_button.grid(row=3,column=0,sticky='ew',pady=(18,0))
         def resize(event):
             for label in (intro,status):
@@ -78,8 +77,8 @@ class ToolboxView:
 
     def show_selected(self):
         tool = self.selected()
-        self.detail_title.configure(text=tool.name if tool else 'Choose your tool.')
-        content = (f'{tool.name}\n\n{tool.description}\n\n{tool.guidance}\n\n'
+        self.detail_title.configure(text=tool.name if tool else 'Select a utility')
+        content = (f'{tool.description}\n\n{tool.guidance}\n\n'
                    f'Windows target: {tool.uri or " ".join(tool.command)}\n\n'
                    'Opening a utility is not a completed diagnostic or proof of system health. Maintenance Goblin does not perform operations inside it.' if tool else 'Select a Windows utility above. Opening Toolbox or selecting a row never launches anything.')
         self.text.configure(state='normal')

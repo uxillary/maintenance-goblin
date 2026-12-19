@@ -6,7 +6,7 @@ import ttkbootstrap as ttk
 
 import maintenance_history as history
 from ui_accessibility import focus_when_mapped, publish_name, readonly_text
-from dashboard_widgets import Panel, Inspector, EmptyState
+from dashboard_widgets import Panel, CountPanel, Inspector, EmptyState
 
 
 SYMBOLS = {'successful':'✓', 'failed':'!', 'attention':'!', 'skipped':'–', 'running':'▶', 'partial':'◐'}
@@ -47,14 +47,14 @@ class HistoryView:
         header = ttk.Frame(self.frame)
         header.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,14))
         self.stat_panels,self.statistics=[],{}
-        for column,(key,label) in enumerate((('sessions','Sessions'),('tasks_executed','Task results'),('needs_review','Need review'))):
+        categories = (('sessions','Sessions','history','accent'), ('tasks_executed','Task results','tasks','blue'),
+                      ('needs_review','Needs review','warning','amber'))
+        for column,(key,label,icon,ink) in enumerate(categories):
             header.columnconfigure(column,weight=1,uniform='historystats')
-            card=Panel(header,padding=10)
+            card=CountPanel(header,label,icon,ink)
             card.grid(row=0,column=column,sticky='ew',padx=(0 if column==0 else 10,0))
             self.stat_panels.append(card)
-            self.statistics[key]=tk.StringVar(value='—')
-            ttk.Label(card.body,text=label,style='SurfaceMuted.TLabel').pack(anchor='w')
-            ttk.Label(card.body,textvariable=self.statistics[key],style='SurfaceHeading.TLabel',font=('Segoe UI Semibold',23)).pack(anchor='w',pady=(5,0))
+            self.statistics[key]=card.value
         filters = ttk.Frame(self.frame)
         filters.grid(row=1,column=0,columnspan=2,sticky='ew',pady=(0,14))
         filters.columnconfigure(2,weight=1)
@@ -299,4 +299,5 @@ class HistoryView:
         self.detail_panel.refresh_theme(style)
         self.empty.refresh_theme(style)
         self.list_panel.repaint()
-        self.detail_panel.repaint()
+        for panel in self.stat_panels:
+            panel.refresh_theme(style)

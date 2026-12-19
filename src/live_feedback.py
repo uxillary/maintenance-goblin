@@ -36,18 +36,18 @@ class Sparkline(tk.Canvas):
     def redraw(self):
         self.delete("all")
         width, height = max(1, self.winfo_width()), max(1, self.winfo_height())
-        for fraction in (.5,1):
-            self.create_line(0,height*fraction-1,width,height*fraction-1,fill=self.muted)
+        for fraction in (0,.5,1):
+            self.create_line(0,4+(height-8)*fraction,width,4+(height-8)*fraction,fill=self.muted,dash=(3,4))
         if not self.history.samples:
             return
         now = self.history.samples[-1][0]
         points = []
         background = self.winfo_rgb(self.cget('background'))
         stroke = self.winfo_rgb(self.stroke)
-        area = '#'+''.join(f'{round((a*.91+b*.09)/257):02x}' for a,b in zip(background,stroke))
+        area = '#'+''.join(f'{round((a*.84+b*.16)/257):02x}' for a,b in zip(background,stroke))
         def flush():
             if len(points) >= 4:
-                self.create_polygon(points[0],height,*points,points[-2],height,fill=area,outline='')
+                self.create_polygon(points[0],height-4,*points,points[-2],height-4,fill=area,outline='')
                 self.create_line(*points, fill=self.stroke, width=2)
             elif points:
                 x, y = points
@@ -57,9 +57,12 @@ class Sparkline(tk.Canvas):
             if value is None:
                 flush()
                 continue
-            points.extend((max(2, (1-(now-timestamp)/60)*(width-4)),
-                           2+(1-value/100)*(height-5)))
-        flush()
+            points.extend((4+max(0,1-(now-timestamp)/self.history.seconds)*(width-8),
+                           4+(1-value/100)*(height-8)))
+        if points:
+            x,y=points[-2:]
+            flush()
+            self.create_oval(x-4,y-4,x+4,y+4,fill=self.stroke,outline=self.cget('background'))
 
 
 def attention_required(result):

@@ -5,8 +5,8 @@ import sys
 from ttkbootstrap.themes.standard import STANDARD_THEMES
 
 PALETTES = {
-    "superhero": ("#141c20", "#1d282d", "#e7eeeb", "#acbcbf", "#b2d79c"),
-    "darkly": ("#191e20", "#242c2e", "#e9edeb", "#b0bcb8", "#b8d5a5"),
+    "superhero": ("#10181d", "#1b282f", "#edf5f4", "#b0c3c9", "#b3e890"),
+    "darkly": ("#17191c", "#25282c", "#f1f3f3", "#bfc4c9", "#b8dba5"),
     "flatly": ("#f3f6f3", "#ffffff", "#24332d", "#53695f", "#3d692c"),
 }
 
@@ -38,14 +38,20 @@ def soft_button_styles(style, colors):
         if element not in style.element_names():
             images=[]
             for state in ('normal','active','focus','disabled'):
-                canvas=Image.new('RGB',(144,144),outer)
+                canvas=Image.new('RGB',(108,108),outer)
                 draw=ImageDraw.Draw(canvas)
-                color = colors['selected'] if state=='active' and name in ('Nav','Quiet') else fill
+                color = colors['selected'] if state=='active' and name in ('Nav','Quiet','Filter') else fill
+                if state=='active' and name=='Primary':
+                    color=colors['hover']
                 if state=='disabled' and name=='Primary':
                     color=colors['selected']
                 edge = colors['accent'] if state=='focus' else colors['border'] if name=='Quiet' else color
-                draw.rounded_rectangle((1,1,142,142),radius=33,fill=color,outline=edge,width=3)
-                images.append(ImageTk.PhotoImage(canvas.resize((48,48),Image.Resampling.LANCZOS),master=style.master))
+                if state=='focus' and name=='Primary':
+                    edge=foreground
+                draw.rounded_rectangle((1,1,106,106),radius=27,fill=color,outline=edge,width=5 if state=='focus' else 3)
+                if name=='NavActive':
+                    draw.rounded_rectangle((3,24,11,84),radius=4,fill=colors['accent'])
+                images.append(ImageTk.PhotoImage(canvas.resize((36,36),Image.Resampling.LANCZOS),master=style.master))
             style._goblin_button_images[(theme,name)]=images
             style.element_create(element,'image',images[0],('disabled',images[3]),('focus',images[2]),('active',images[1]),border=12,sticky='nsew')
         style.layout(name+'.TButton',[(element,dict(sticky='nsew',children=[('Button.padding',dict(sticky='nsew',children=[('Button.label',dict(sticky='nsew'))]))]))])
@@ -97,7 +103,7 @@ def install_palettes():
         )
 
 
-def icon(name, color, size=24, master=None):
+def icon(name, color, size=24, master=None, tile=None):
     """Small antialiased semantic line icons; no external fonts or downloads."""
     image = Image.new("RGBA", (96, 96))
     draw = ImageDraw.Draw(image)
@@ -147,14 +153,34 @@ def icon(name, color, size=24, master=None):
     elif name == "updates":
         line([(4,10),(6,5),(12,3),(18,5),(21,10),(16,9)])
         line([(20,14),(18,19),(12,21),(6,19),(3,14),(8,15)])
+    elif name == "warning":
+        line([(12,2),(23,21),(1,21),(12,2)])
+        line([(12,9),(12,14)]); box((11,16,13,18))
+    elif name in ("question","unavailable"):
+        draw.ellipse((8,8,88,88),outline=color,width=6)
+        if name == "question":
+            line([(9,9),(10,7),(14,7),(15,9),(14,11),(12,12),(12,14)])
+            box((11,16,13,18))
+        else:
+            line([(7,12),(17,12)])
     elif name == "info":
         draw.ellipse((8,8,88,88),outline=color,width=6)
         line([(12,10),(12,18)]); box((11,6,13,7))
+    elif name == "ram":
+        box((2,6,22,17))
+        for p in (5,9,13,17):
+            box((p,9,p+2,13))
+            line([(p+1,17),(p+1,20)])
     elif name == "memory":
         box((5,5,19,19)); box((9,9,15,15))
         for p in (8,12,16):
             line([(p,2),(p,5)]); line([(p,19),(p,22)])
             line([(2,p),(5,p)]); line([(19,p),(22,p)])
+    if tile:
+        badge=Image.new('RGBA',(152,152))
+        ImageDraw.Draw(badge).rounded_rectangle((0,0,151,151),radius=42,fill=tile)
+        badge.alpha_composite(image,(28,28))
+        image=badge
     return ImageTk.PhotoImage(image.resize((size,size), Image.Resampling.LANCZOS), master=master)
 
 

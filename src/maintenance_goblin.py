@@ -71,7 +71,7 @@ if sys.stderr is None:  # pragma: no cover - relies on PyInstaller behaviour
 
 
 # Semantic version of the application
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 APP_NAME = "Maintenance Goblin"
 APP_USER_MODEL_ID = "Uxillary.MaintenanceGoblin"
@@ -744,10 +744,11 @@ def set_session_phase(ui, phase):
             if phase != 'working':
                 ui['activity'].configure(mode='determinate',value=0)
         if 'session_notice_var' in ui:
-            ui['session_notice_var'].set(('Simulation is running. No Windows maintenance is performed.' if TEST_MODE
-                                         else 'Maintenance is running in the background. Progress is shown in Live activity.') if phase == 'working'
-                                         else 'Simulation only. No changes.' if TEST_MODE
-                                         else 'Review the selected plan before running maintenance.')
+            ui['session_notice_var'].set(('Simulation only. No Windows changes.' if TEST_MODE
+                                         else 'Windows maintenance in progress.') if phase == 'working'
+                                         else ui['profile_controls'].notice())
+        if 'show_plan' in ui:
+            ui['show_plan']()
         if 'run_button' in ui:
             quick = ui.get('profile_controls') and ui['profile_controls'].quick
             ui['run_button'].configure(text='Maintenance running…' if phase == 'working' else
@@ -921,7 +922,7 @@ def get_system_info() -> dict:
         if not 0 <= disk.percent <= 100:
             raise ValueError("Invalid storage reading")
         info.update(storage=f"{disk.free / 1024**3:.0f} GiB free",
-                    storage_detail=f"{drive_root} · {(disk.total-disk.free) / 1024**3:.0f} used / {disk.total / 1024**3:.0f} GiB",
+                    storage_detail=f"{drive_root}  ·  {(disk.total-disk.free) / 1024**3:.0f} / {disk.total / 1024**3:.0f} GiB used",
                     storage_percent=disk.percent)
     except (OSError, RuntimeError, ValueError, TypeError):
         pass
@@ -942,7 +943,8 @@ def update_system_info(ui: Dict[str, object]) -> None:
         value = info[key+"_percent"]
         ui[key+"_var"].set(info[key])
         ui[key+"_detail_var"].set(info[key+"_detail"])
-        ui[key+"_meter"].configure(value=value if value is not None else 0)
+        if key+"_meter" in ui:
+            ui[key+"_meter"].configure(value=value if value is not None else 0)
         if key in ui.get('metric_rings', {}):
             ui['metric_rings'][key].update_value(value)
         if key in ui.get("histories", {}):
@@ -950,7 +952,7 @@ def update_system_info(ui: Dict[str, object]) -> None:
             ui["sparklines"][key].redraw()
     if "storage_split_var" in ui:
         percent = info["storage_percent"]
-        ui["storage_split_var"].set(f"Used {percent:.0f}% · Free {100-percent:.0f}%" if percent is not None else "Used / free unavailable")
+        ui["storage_split_var"].set(f"{percent:.0f}% used   /   {100-percent:.0f}% free" if percent is not None else "Usage unavailable")
     if not ui["os_var"].get():
         ui["os_var"].set(info["os"])
     ui["sample_job"] = ui["root"].after(2000, lambda: update_system_info(ui))
@@ -1027,7 +1029,7 @@ def run_selected_tasks(ui: Dict[str, object], *, approved_plan=None) -> None:
     if profiles and profiles.quick:
         ui["diagnostics_view"].refresh()
         ui["notebook"].select(ui["diagnostics_view"].frame)
-        ui["status_var"].set("Quick Check collects read-only diagnostics. Review findings in Diagnostics; no maintenance started.")
+        ui["status_var"].set("Read-only diagnostics")
         return
     selected = [t for t in TASKS if ui["task_vars"][t.label].get()]
     if not selected:

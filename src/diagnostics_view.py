@@ -7,7 +7,7 @@ import ttkbootstrap as ttk
 
 import diagnostics
 from ui_accessibility import publish_name, readonly_text
-from dashboard_widgets import Panel, Inspector, EmptyState, tokens
+from dashboard_widgets import Panel, CountPanel, Inspector, EmptyState, tokens
 
 
 class DiagnosticsView:
@@ -23,14 +23,14 @@ class DiagnosticsView:
         status_strip = ttk.Frame(self.frame)
         status_strip.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,10))
         self.stat_panels,self.state_counts = [],{}
-        for column,(state,title) in enumerate((('reported','Reported'),('attention','Needs review'),('unknown','Unknown'),('unavailable','Unavailable'))):
+        categories = (('reported','Reported','diagnostics','accent'), ('attention','Needs review','warning','amber'),
+                      ('unknown','Unknown','question','blue'), ('unavailable','Unavailable','unavailable','muted'))
+        for column,(state,title,icon,ink) in enumerate(categories):
             status_strip.columnconfigure(column,weight=1,uniform='findingstates')
-            card = Panel(status_strip,padding=10)
+            card = CountPanel(status_strip,title,icon,ink)
             card.grid(row=0,column=column,sticky='ew',padx=(0 if column==0 else 10,0))
             self.stat_panels.append(card)
-            self.state_counts[state] = tk.StringVar(value='—')
-            ttk.Label(card.body,text=title,style='SurfaceMuted.TLabel').pack(anchor='w')
-            ttk.Label(card.body,textvariable=self.state_counts[state],style='SurfaceHeading.TLabel',font=('Segoe UI Semibold',23)).pack(anchor='w',pady=(5,0))
+            self.state_counts[state] = card.value
         self.intro = ttk.Label(self.frame, text='Windows snapshot · Read-only', style='Caption.TLabel')
         self.intro.grid(row=1, column=0,columnspan=2, sticky='w', pady=(4,10))
         controls = ttk.Frame(self.frame)
@@ -231,8 +231,9 @@ class DiagnosticsView:
         self.tree.tag_configure('group',font=('Segoe UI Semibold',10),foreground=tokens(style.theme_use())['muted'])
         self.detail_panel.refresh_theme(style)
         self.empty.refresh_theme(style)
-        for panel in [self.list_panel,self.detail_panel,*self.stat_panels]:
-            panel.repaint()
+        self.list_panel.repaint()
+        for panel in self.stat_panels:
+            panel.refresh_theme(style)
 
     def close(self):
         # Workers only post through the host queue, whose teardown drops callbacks.

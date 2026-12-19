@@ -1,6 +1,8 @@
 """Local dashboard surfaces and navigation; all controls remain native Tk widgets."""
+import math
 import tkinter as tk
 import ttkbootstrap as ttk
+from ttkbootstrap.widgets import ToolTip
 from PIL import Image, ImageDraw, ImageTk
 
 import ui_visuals
@@ -12,10 +14,12 @@ def tokens(theme):
     bg, surface, fg, muted, accent = ui_visuals.PALETTES[theme]
     light = theme == 'flatly'
     return dict(bg=bg, surface=surface, fg=fg, muted=muted, accent=accent,
-                border='#dce5dc' if light else '#2d3b3f',
-                rail='#ebf0eb' if light else '#11191c',
-                selected='#e1ecda' if light else '#283b30',
-                blue='#367ea4' if light else '#93bfcf',
+                border='#d6e1dc' if light else '#394047' if theme=='darkly' else '#31434c',
+                rail='#ebf0eb' if light else '#121417' if theme=='darkly' else '#0c1317',
+                selected='#e1ecda' if light else '#293f35',
+                hover='#325920' if light else '#cdf6b6',
+                blue='#236b94' if light else '#7dd2ff',
+                violet='#7356ad' if light else '#c1adff',
                 amber='#805100' if light else '#efc27b')
 
 
@@ -31,6 +35,11 @@ class Panel(ttk.Frame):
         self.bind('<Configure>', lambda _event: self.repaint())
         self._render_key = None
         self.active = False
+        self.hover = False
+        self.repaint()
+
+    def set_hover(self, hover):
+        self.hover = hover
         self.repaint()
 
     def set_active(self, active):
@@ -40,7 +49,7 @@ class Panel(ttk.Frame):
     def repaint(self):
         c = tokens(self.winfo_toplevel().style.theme_use())
         w,h = self.winfo_width(),self.winfo_height()
-        border = c['accent'] if self.active else c['border']
+        border = c['blue'] if self.active else c['accent'] if self.hover else c['border']
         key = (w,h,c['bg'],c['surface'],border,self.active)
         if key==self._render_key or min(w,h)<2:
             return
@@ -54,6 +63,26 @@ class Panel(ttk.Frame):
                                fill=c['surface'],outline=border,width=(2 if self.active else 1)*scale)
         self._surface_image=ImageTk.PhotoImage(surface.resize((w,h),Image.Resampling.LANCZOS),master=self)
         self.backdrop.create_image(0,0,image=self._surface_image,anchor='nw')
+
+
+class CountPanel(Panel):
+    """Shared summary for history totals and diagnostic findings."""
+    def __init__(self,parent,title,icon,ink):
+        super().__init__(parent,padding=12)
+        self.icon_name,self.ink=icon,ink
+        self.value=tk.StringVar(value='—')
+        self.body.columnconfigure(0,weight=1)
+        ttk.Label(self.body,text=title,style='SurfaceMuted.TLabel').grid(row=0,column=0,columnspan=2,sticky='w')
+        ttk.Label(self.body,textvariable=self.value,style='SurfaceHeading.TLabel',
+                  font=('Segoe UI Semibold',22)).grid(row=1,column=0,sticky='w',pady=(4,0))
+        self.icon=ttk.Label(self.body,style='Surface.TLabel')
+        self.icon.grid(row=1,column=1,sticky='e')
+
+    def refresh_theme(self,style):
+        c=tokens(style.theme_use())
+        self.image=ui_visuals.icon(self.icon_name,c[self.ink],34,self,c['bg'])
+        self.icon.configure(image=self.image)
+        self.repaint()
 
 
 class Inspector(Panel):
@@ -209,10 +238,13 @@ class ActivityMeter(UsageMeter):
 
 
 class UsageRing(tk.Canvas):
-    def __init__(self, parent, **kwargs):
-        super().__init__(parent, width=78, height=78, borderwidth=0, highlightthickness=0,
-                         takefocus=False, **kwargs)
+    """A calibrated 0–100% dial. Missing observations leave the track empty."""
+    def __init__(self, parent, key):
+        super().__init__(parent, width=92, height=86, borderwidth=0, highlightthickness=0,
+                         takefocus=False)
+        self.key = key
         self.value = None
+        self._render_key = None
         self.bind('<Configure>', lambda _event: self.redraw())
 
     def update_value(self, value):
@@ -220,21 +252,54 @@ class UsageRing(tk.Canvas):
         self.redraw()
 
     def redraw(self):
-        c = tokens(self.winfo_toplevel().style.theme_use())
+        theme = self.winfo_toplevel().style.theme_use()
+        if self._render_key == (theme,self.value):
+            return
+        self._render_key = (theme,self.value)
+        c = tokens(theme)
+        ink = c[{'cpu':'accent','ram':'blue','storage':'violet'}[self.key]]
         self.configure(background=c['surface'])
         self.delete('all')
-        scale=3
-        surface=Image.new('RGB',(78*scale,78*scale),c['surface'])
+        scale=4
+        surface=Image.new('RGB',(92*scale,86*scale),c['surface'])
         draw=ImageDraw.Draw(surface)
-        bounds=(6*scale,6*scale,72*scale,72*scale)
-        draw.ellipse(bounds,outline=c['border'],width=5*scale)
-        if self.value is not None:
-            draw.arc(bounds,start=-90,end=-90+max(.1,self.value*3.6),fill=c['accent'],width=5*scale)
-        self._ring_image=ImageTk.PhotoImage(surface.resize((78,78),Image.Resampling.LANCZOS),master=self)
+        bounds=tuple(v*scale for v in (8,8,84,84))
+        draw.arc(bounds,135,405,fill=c['border'],width=6*scale)
+        if self.value:
+            draw.arc(bounds,135,135+self.value*2.7,fill=ink,width=6*scale)
+        for i in range(41):
+            angle=math.radians(135+i*6.75)
+            def point(r):
+                return ((46+r*math.cos(angle))*scale,(46+r*math.sin(angle))*scale)
+            lit=self.value is not None and i < self.value*.4
+            draw.line((point(40),point(45 if i%4==0 else 43)),fill=ink if lit else c['muted'],width=scale)
+        self._ring_image=ImageTk.PhotoImage(surface.resize((92,86),Image.Resampling.LANCZOS),master=self)
         self.create_image(0,0,image=self._ring_image,anchor='nw')
-        self.create_text(39,36, text=f'{self.value:.0f}%' if self.value is not None else '—',
-                         fill=c['fg'], font=('Segoe UI',12,'bold'))
-        self.create_text(39,53, text='USED', fill=c['muted'], font=('Segoe UI',7))
+        if self.key=='storage':
+            self.create_text(46,41,text=f'{self.value:.0f}%' if self.value is not None else '—',
+                             fill=c['fg'],font=('Segoe UI Semibold',11))
+            self.create_text(46,58,text='USED',fill=c['muted'],font=('Segoe UI',7))
+        else:
+            self._icon=ui_visuals.icon('memory' if self.key=='cpu' else 'ram',ink,30,self)
+            self.create_image(46,46,image=self._icon)
+
+
+class CapacityBar(UsageMeter):
+    """Show used storage at the same scale as the numeric free-space readout."""
+    def redraw(self):
+        c=tokens(self.winfo_toplevel().style.theme_use())
+        tk.Canvas.configure(self,background=c['surface'])
+        self.delete('all')
+        width=self.winfo_width()
+        step=width/40
+        for i in range(40):
+            left,right=i*step,(i+1)*step-2
+            if right<=left:
+                continue
+            self.create_rectangle(left,1,right,15,fill=c['border'],outline='')
+            portion=min(1,self.value*.4-i)
+            if portion>0:
+                self.create_rectangle(left,1,left+portion*(right-left),15,fill=c['violet'],outline='')
 
 
 class BrandArt(ttk.Label):
@@ -247,14 +312,8 @@ class BrandArt(ttk.Label):
 
 class AppShell:
     PAGES = ('Overview','Logs','Settings','History','Diagnostics','Toolbox')
-    TITLES = ('Your PC, in focus.','Session logs','Settings',
+    TITLES = ('System overview','Session logs','Settings',
               'Maintenance history','System diagnostics','Windows toolbox')
-    SUBTITLES = ('Live system usage. Maintenance on your terms.',
-                 'Command output and local reports.',
-                 'Appearance and preferences.',
-                 'Past sessions and their results.',
-                 'Read-only findings, with sources.',
-                 'Choose a utility. Read the guidance. Open when ready.')
     ICONS = ('overview','logs','settings','history','diagnostics','toolbox')
 
     def __init__(self, root, version, simulation, admin, companion_var):
@@ -267,19 +326,15 @@ class AppShell:
         self.rail.rowconfigure(9,weight=1)
         self.brand_lockup = ttk.Frame(self.rail,style='Rail.TFrame')
         self.brand_lockup.grid(row=0,column=0,sticky='w',padx=8,pady=(2,12))
-        self.brand = BrandArt(self.brand_lockup,size=46,style='Brand.TLabel')
+        self.brand = BrandArt(self.brand_lockup,size=54,style='Brand.TLabel')
         self.brand.grid(row=0,column=0,rowspan=2,sticky='w',padx=(0,10))
         self.brand_kicker = ttk.Label(self.brand_lockup,text='Maintenance',style='RailCaption.TLabel')
         self.brand_kicker.grid(row=0,column=1,sticky='sw')
         self.brand_name = ttk.Label(self.brand_lockup,text='Goblin',style='RailHeading.TLabel',font=('Segoe UI Semibold',19))
         self.brand_name.grid(row=1,column=1,sticky='nw',pady=(0,2))
-        self.brand_caption = ttk.Label(self.rail,text='PC CARE, MADE CLEAR.',style='RailCaption.TLabel',font=('Segoe UI',8))
-        self.brand_caption.grid(row=1,column=0,sticky='w',padx=12,pady=(0,28))
-        self.section = ttk.Label(self.rail,text='Workspace',style='RailCaption.TLabel')
-        self.section.grid(row=2,column=0,sticky='w',padx=12,pady=(0,10))
-        for row,index in enumerate((0,4,5,3),start=3):
+        self.tips = []
+        for row,index in enumerate((0,4,5,3,1),start=3):
             self.make_button(index,row)
-        self.make_button(1,10)
         self.make_button(2,11)
         self.companion = ttk.Label(self.rail,textvariable=companion_var,style='RailCaption.TLabel',wraplength=156)
         self.companion.grid(row=12,column=0,sticky='w',padx=12,pady=(22,4))
@@ -289,16 +344,12 @@ class AppShell:
         self.header = ttk.Frame(root,padding=(28,16,28,12))
         self.header.grid(row=0,column=1,sticky='ew')
         self.header.columnconfigure(0,weight=1)
-        self.eyebrow = ttk.Label(self.header,text='Overview',style='Eyebrow.TLabel')
-        self.eyebrow.grid(row=0,column=0,sticky='w')
         self.title = ttk.Label(self.header,text=self.TITLES[0],style='PageTitle.TLabel')
-        self.title.grid(row=1,column=0,sticky='w',pady=(4,2))
-        self.subtitle = ttk.Label(self.header,text=self.SUBTITLES[0],style='Caption.TLabel')
-        self.subtitle.grid(row=2,column=0,sticky='w')
+        self.title.grid(row=0,column=0,sticky='w')
         self.mode = ttk.Label(self.header,text='●  Simulation' if simulation else '●  Live metrics',style='Badge.TLabel',padding=(12,7))
-        self.mode.grid(row=0,column=1,rowspan=2,sticky='e',padx=(12,0))
+        self.mode.grid(row=0,column=2,sticky='e',padx=(16,0))
         self.access = ttk.Label(self.header,text='Administrator' if admin else 'Standard user',style='Caption.TLabel')
-        self.access.grid(row=2,column=1,sticky='e')
+        self.access.grid(row=0,column=1,sticky='e')
         self.notebook = ttk.Notebook(root,style='Dashboard.TNotebook',padding=0)
         self.notebook.grid(row=1,column=1,sticky='nsew',padx=(28,28),pady=(0,24))
         publish_name(self.notebook,'Application views: Overview, Logs, Settings, History, Diagnostics, Toolbox')
@@ -311,6 +362,7 @@ class AppShell:
                             command=lambda:self.navigate(index),padding=(12,4),width=17)
         button.grid(row=row,column=0,sticky='ew',pady=3)
         publish_name(button,self.PAGES[index])
+        self.tips.append(ToolTip(button,text=f'{self.PAGES[index]}   Alt+{index+1}',delay=450))
         self.buttons[index] = button
 
     def navigate(self,index):
@@ -322,8 +374,6 @@ class AppShell:
             return
         selected = self.notebook.index(self.notebook.select())
         self.title.configure(text=self.TITLES[selected])
-        self.subtitle.configure(text=self.SUBTITLES[selected])
-        self.eyebrow.configure(text=self.PAGES[selected])
         c=tokens(self.root.style.theme_use())
         for index,button in self.buttons.items():
             button.configure(style='NavActive.TButton' if index == selected else 'Nav.TButton')
@@ -343,16 +393,16 @@ class AppShell:
         self.rail.configure(padding=(8,20) if compact else (16,24))
         self.header.configure(padding=(20,14,20,12) if compact else (28,16,28,12))
         self.notebook.grid_configure(padx=(20,20) if compact else (28,28),pady=(0,16) if compact else (0,24))
-        for label in (self.brand_name,self.brand_kicker,self.brand_caption,self.section,self.version,self.companion):
+        for label in (self.brand_name,self.brand_kicker,self.version,self.companion):
             if compact:
                 label.grid_remove()
             elif label != self.companion or getattr(self,'show_companion',True):
                 label.grid()
-        self.brand_lockup.grid_configure(padx=6 if compact else 8,pady=(0,28) if compact else (2,12))
+        self.brand_lockup.grid_configure(padx=2 if compact else 8,pady=(0,24))
         self.brand.grid_configure(padx=0 if compact else (0,10))
         for index,button in self.buttons.items():
             button.configure(text='' if compact else self.PAGES[index],width=3 if compact else 17,
-                             padding=(10,4) if compact else (12,4))
+                             padding=(10,6) if compact else (12,7))
 
     def refresh(self):
         self.changed()

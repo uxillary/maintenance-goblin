@@ -4,7 +4,7 @@
 
 Maintenance Goblin is a lightweight Windows 10/11 desktop maintenance utility written in Python. It provides a friendly dashboard around legitimate Windows tools while favouring safety, transparency, and conservative defaults over “PC optimizer” claims.
 
-- Current version: `0.3.0`
+- Current source version: `0.3.1`
 - Entry point: `src/maintenance_goblin.py`
 - Release artifact: `MaintenanceGoblin.exe`
 
