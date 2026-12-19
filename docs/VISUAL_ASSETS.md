@@ -10,7 +10,7 @@ The PNG is bundled locally through `build.bat`; the app never fetches artwork fr
 
 The sidebar, website header and footer pair the existing flat mascot with a small “Maintenance” line and a stronger “Goblin” wordmark. No replacement character was generated. The Windows root is constructed with the bundled ICO and an application-owned taskbar identity instead of the toolkit's defaults.
 
-`docs/img/dashboard-v0.3.1.png` shows the published v0.3.1 executable in simulation mode using isolated app data. The gallery’s `docs/img/history-preview.png` is an earlier v0.3.0 screenshot of a six-task simulated session. The original Overview capture remains at `docs/img/dashboard-preview.png`.
+`docs/img/dashboard-v0.3.1.png` and `docs/img/history-v0.3.1.jpg` show the published v0.3.1 executable in simulation mode using isolated app data. The History capture shows one session with six simulated tasks. The earlier captures remain at `docs/img/dashboard-preview.png` and `docs/img/history-preview.png`.
 
 ## Generation prompt
 
